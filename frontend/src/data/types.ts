@@ -19,7 +19,18 @@ import type {
   StorySourceType,
 } from '../types/domain'
 
+/**
+ * 探索地图上的固定坐标。存进数据层，保证刷新后位置不变。
+ * 坐标单位是一张虚拟画布上的世界坐标（不是屏幕像素），由确定性布局算出。
+ */
+export interface MapPosition {
+  storyId: string
+  x: number
+  y: number
+}
+
 /** 数据模式。演示模式必须在界面上明确标注。 */
+
 export type DataMode = 'demo' | 'backend'
 
 export interface CreateStoryInput {
@@ -85,6 +96,21 @@ export interface StoryRepository {
   listRelations(storyId?: string): Promise<StoryRelation[]>
   createRelation(input: CreateRelationInput): Promise<StoryRelation>
   deleteRelation(id: string): Promise<void>
+
+  /**
+   * 探索地图坐标。写入后即持久化，刷新必须拿到同一组值。
+   * 这是"截两张图必须一样"的硬前提：坐标不能每次渲染现算再随手丢掉。
+   */
+  listMapPositions(): Promise<MapPosition[]>
+  /** 批量写入。已存在的 storyId 覆盖为传入值。 */
+  saveMapPositions(positions: MapPosition[]): Promise<void>
+  /** 清空全部坐标，下次进入地图会重新布局。 */
+  clearMapPositions(): Promise<void>
+  /**
+   * 坐标实际存在哪里，用于界面如实标注。
+   * 后端没有地图路由时会退回浏览器本地，这个值会跟着变，页面必须照实显示。
+   */
+  mapStorageNote(): string
 }
 
 /** 数据层统一抛这个错误，页面据此显示人话提示。 */

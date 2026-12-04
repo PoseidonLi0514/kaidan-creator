@@ -11,9 +11,191 @@ body,
   height: 100%;
 }
 
+/*
+ * 纵向滚动条常驻。
+ *
+ * 不这么做的话，页面从"内容比视口短"变成"比视口长"时滚动条会突然出现，
+ * 容器宽度一次变 24px，canvas 跟着重排 —— 同一份坐标算出来的图会被 resize
+ * 成两种像素尺寸，截图就不可能重合。地图页正需要"刷新前后一模一样"，
+ * 所以这里从根上让滚动条恒定占位。
+ */
+html {
+  overflow-y: scroll;
+  scrollbar-gutter: stable;
+}
+
 body {
   margin: 0;
   background-color: #0a0a0a;
   color: #e5e5e5;
   -webkit-font-smoothing: antialiased;
+}
+
+/* ---------- 关系图谱：让 React Flow 融进黑白界面 ---------- */
+
+.kc-graph-shell {
+  /* xyflow 自带浅色主题变量，这里整片改成深色 */
+  --xy-background-color: #0a0a0a;
+  --xy-background-color-default: #0a0a0a;
+  --xy-edge-stroke: #525252;
+  --xy-edge-stroke-default: #525252;
+  --xy-edge-stroke-selected: #e5e5e5;
+  --xy-node-background-color: #171717;
+  --xy-node-border: 1px solid #404040;
+  --xy-node-color: #e5e5e5;
+  --xy-handle-background-color: #737373;
+  --xy-selection-background-color: rgba(229, 229, 229, 0.06);
+  --xy-controls-button-background-color: #171717;
+  --xy-controls-button-background-color-hover: #262626;
+  --xy-controls-button-color: #d4d4d4;
+  --xy-controls-button-border-color: #404040;
+  --xy-minimap-background-color: #0f0f0f;
+}
+
+.kc-graph-shell .react-flow__node {
+  background-color: #141414;
+  border: 1px solid #3f3f3f;
+  border-radius: 2px;
+  padding: 0;
+  color: #e5e5e5;
+  width: 176px;
+  font-size: 12px;
+  line-height: 1.35;
+  transition: opacity 140ms linear, border-color 140ms linear;
+}
+
+.kc-graph-shell .react-flow__node-default,
+.kc-graph-shell .react-flow__node-story {
+  background-color: #141414;
+  border: 1px solid #3f3f3f;
+}
+
+.kc-graph-shell .react-flow__node.selected,
+.kc-graph-shell .react-flow__node:focus-visible {
+  border-color: #e5e5e5;
+  box-shadow: 0 0 0 1px #e5e5e5;
+  outline: none;
+}
+
+.kc-graph-shell .kc-node-off {
+  opacity: 0.24;
+}
+
+.kc-graph-shell .kc-node-on {
+  opacity: 1;
+}
+
+.kc-graph-shell .react-flow__edge-path {
+  transition: stroke 140ms linear;
+}
+
+.kc-graph-shell .react-flow__controls {
+  box-shadow: none;
+  border: 1px solid #333333;
+}
+
+.kc-graph-shell .react-flow__controls-button {
+  border-bottom: 1px solid #333333;
+}
+
+.kc-graph-shell .react-flow__controls-button svg {
+  fill: #d4d4d4;
+}
+
+.kc-graph-shell .react-flow__minimap {
+  border: 1px solid #333333;
+}
+
+.kc-graph-shell .react-flow__attribution {
+  background: transparent;
+}
+
+.kc-graph-shell .react-flow__attribution a {
+  color: #404040;
+}
+
+/* 地图画布：不要出现浏览器的文本选中和默认滚动 */
+.kc-map-canvas {
+  display: block;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* ---------- 自定义怪谈节点 ---------- */
+
+.kc-story-node {
+  width: 208px;
+  min-height: 54px;
+  padding: 9px 11px 8px;
+  background-color: #131313;
+  border: 1px solid #3d3d3d;
+  border-radius: 2px;
+  color: #e5e5e5;
+  text-align: left;
+}
+
+.kc-story-node-selected {
+  border-color: #e5e5e5;
+  box-shadow: 0 0 0 1px #e5e5e5;
+}
+
+.kc-story-node-title {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.35;
+  font-weight: 500;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  word-break: break-word;
+}
+
+.kc-story-node-meta {
+  margin-top: 5px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  font-size: 10.5px;
+  color: #8a8a8a;
+  font-variant-numeric: tabular-nums;
+}
+
+.kc-story-node-dot {
+  color: #404040;
+}
+
+.kc-story-node-ai {
+  margin: 5px 0 0;
+  display: inline-block;
+  padding: 0 4px;
+  font-size: 9.5px;
+  letter-spacing: 0.06em;
+  color: #d4d4d4;
+  border: 1px solid #525252;
+}
+
+.kc-story-node-idle {
+  margin: 5px 0 0;
+  font-size: 9.5px;
+  letter-spacing: 0.06em;
+  color: #5a5a5a;
+}
+
+.kc-story-handle {
+  width: 5px;
+  height: 5px;
+  background-color: #4a4a4a;
+  border: none;
+  opacity: 0;
+}
+
+/*
+ * canvas 宽度由 JS 设成具体像素；这里再压一道 100% 上限，
+ * 保证它永远不会反过来把父容器撑宽（撑宽会让下一帧量到更大的宽度，来回抖）。
+ */
+.kc-map-canvas {
+  max-width: 100%;
 }

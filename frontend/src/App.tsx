@@ -1,13 +1,17 @@
-import { useEffect } from 'react'
+import { Suspense, lazy, useEffect } from 'react'
 import { Link, Route, Routes } from 'react-router-dom'
 import ArchivePage from './pages/ArchivePage'
 import CreatePage from './pages/CreatePage'
 import HomePage from './pages/HomePage'
+import MapPage from './pages/MapPage'
 import NotFoundPage from './pages/NotFoundPage'
 import SettingsPage from './pages/SettingsPage'
 import StoryDetailPage from './pages/StoryDetailPage'
 import { useAppStore } from './store/useAppStore'
 import { repository, isDemoMode } from './data'
+
+// 关系图谱带着 @xyflow/react，体积不小，单独拆成一个包按需加载
+const GraphPage = lazy(() => import('./pages/GraphPage'))
 
 const STATUS_TEXT: Record<string, string> = {
   unknown: '检测中',
@@ -46,8 +50,11 @@ function App() {
           <Link to="/create" className="text-sm text-neutral-400 hover:text-neutral-100">
             AI 创作
           </Link>
-          <Link to="/map" className="text-sm text-neutral-500 hover:text-neutral-300">
+          <Link to="/map" className="text-sm text-neutral-400 hover:text-neutral-100">
             探索地图
+          </Link>
+          <Link to="/graph" className="text-sm text-neutral-400 hover:text-neutral-100">
+            关系图谱
           </Link>
           <Link to="/settings" className="text-sm text-neutral-400 hover:text-neutral-100">
             设置
@@ -69,6 +76,15 @@ function App() {
           <Route path="/archive" element={<ArchivePage />} />
           <Route path="/archive/:id" element={<StoryDetailPage />} />
           <Route path="/create" element={<CreatePage />} />
+          <Route path="/map" element={<MapPage />} />
+          <Route
+            path="/graph"
+            element={
+              <Suspense fallback={<p className="text-sm text-neutral-500">图谱加载中…</p>}>
+                <GraphPage />
+              </Suspense>
+            }
+          />
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>

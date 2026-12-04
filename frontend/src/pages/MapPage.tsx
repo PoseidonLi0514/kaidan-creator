@@ -1,0 +1,775 @@
+/**
+ * 探索地图。
+ *
+ * 三条硬约束，代码结构全部为它们服务：
+ *
+ * 1. 刷新后画面必须一模一样（截图 → 刷新 → 再截图，两张要能重叠）。
+ *    做法：坐标不是渲染时现算的，而是算一次就写进数据层；
+ *    再次进入地图先用存下来的坐标，只有出现新怪谈时才补算新点，
+ *    老点一个都不许动。页面右上角显示坐标指纹，刷新前后指纹相同才算过关。
+ *
+ * 2. 边界是有机的，不能是规则形状。
+ *    用 Marching Squares 在密度场上取等值线（选型理由见 lib/contour.ts 文件头）。
+ *
+ * 3. 黑色是已探索，白色是未探索。
+ *    白底上用黑色填充等值线围出来的区域，就是"被踩出来的那一片"；
+ *    区域之外保持纸白，表示还没走到。
+ *
+ * 视图（缩放/平移）本身不落盘：它是画面状态，不是数据。
+ * 复位视图永远回到同一个适配值，所以两张截图仍然重合。
+ */
+
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
+
+import ModeBanner from '../components/ModeBanner'
+import { repository, type MapPosition } from '../data'
+import { marchingSquares } from '../lib/contour'
+import { computeDeterministicLayout, hashUnit, normalizeLayout } from '../lib/graphLayout'
+import type { Story, StoryRelation } from '../types/domain'
+
+/* ---------- 常量：改这里会影响画面，但不会破坏确定性 ---------- */
+
+const LAYOUT_SPACING = 190
+const FIELD_RADIUS = 165
+const FIELD_CELL = 11
+const FIELD_THRESHOLD = 0.33
+const NODE_RADIUS = 7
+const MIN_NODE_DIST = 96
+
+const PAPER = '#e9e7e1'
+const INK = '#0a0a0a'
+const PAPER_TEXT = '#3f3f46'
+const INK_TEXT = '#e5e5e5'
+
+/* ---------- 坐标：持久化 + 增量补齐 ---------- */
+
+interface EnsureResult {
+  positions: MapPosition[]
+  created: number
+  pruned: number
+}
+
+/**
+ * 保证每个怪谈都有坐标，且已存在的坐标绝不被改写。
+ *
+ * 首次（一个坐标都没有）用确定性布局整体算一遍。
+ * 之后只给新增的怪谈补位：先用布局结果，若离已有点太近，
+ * 就沿散列给的角度一圈圈往外推，直到不撞。全程无随机数。
+ */
+async function ensurePositions(
+  stories: Story[],
+  relations: StoryRelation[],
+): Promise<EnsureResult> {
+  const ids = stories.map((s) => s.id).sort()
+  const validIds = new Set(ids)
+  const stored = await repository.listMapPositions()
+  const kept = stored.filter((p) => validIds.has(p.storyId))
+  const pruned = stored.length - kept.length
+
+  // 有怪谈被删掉了：清空后只写回仍然存在的坐标，删掉的坐标不留在库里
+  if (pruned > 0) {
+    await repository.clearMapPositions()
+    if (kept.length > 0) await repository.saveMapPositions(kept)
+  }
+
+  const known = new Set(kept.map((p) => p.storyId))
+  const missing = ids.filter((id) => !known.has(id))
+
+  if (missing.length === 0) {
+    return { positions: kept, created: 0, pruned }
+  }
+
+  /*
+   * 力导向的绝对尺度跟节点数强相关，必须归一化到密度场能覆盖的跨度，
+   * 否则节点各自孤立在半径之外，等值线只会切出一堆碎片。
+   */
+  const span = LAYOUT_SPACING * 2.4 * Math.sqrt(Math.max(ids.length, 1))
+  const layout = normalizeLayout(
+    computeDeterministicLayout(
+      ids,
+      relations.map((r) => ({ source: r.fromStoryId, target: r.toStoryId })),
+      { spacing: LAYOUT_SPACING },
+    ),
+    span,
+  )
+
+  const accepted = [...kept]
+  let created = 0
+
+  for (const id of missing) {
+    const base = layout[id] ?? { x: 0, y: 0 }
+    let x = base.x
+    let y = base.y
+    // 撞车就沿固定角度外推，角度来自散列，所以同一篇永远推同一个方向
+    for (let attempt = 0; attempt < 64; attempt += 1) {
+      let tooClose = false
+      for (const p of accepted) {
+        const dx = p.x - x
+        const dy = p.y - y
+        if (dx * dx + dy * dy < MIN_NODE_DIST * MIN_NODE_DIST) {
+          tooClose = true
+          break
+        }
+      }
+      if (!tooClose) break
+      const angle = hashUnit(id, 7) * Math.PI * 2 + attempt * 1.9
+      x = base.x + Math.cos(angle) * MIN_NODE_DIST * (1 + attempt * 0.45)
+      y = base.y + Math.sin(angle) * MIN_NODE_DIST * (1 + attempt * 0.45)
+    }
+    accepted.push({ storyId: id, x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10 })
+    created += 1
+  }
+
+  await repository.saveMapPositions(accepted)
+  return { positions: accepted, created, pruned }
+}
+
+/** 坐标指纹。刷新前后不变 = 布局确定性成立。展示给用户，不靠嘴说。 */
+function fingerprint(positions: MapPosition[]): string {
+  const text = positions
+    .map((p) => `${p.storyId}:${p.x.toFixed(1)},${p.y.toFixed(1)}`)
+    .sort()
+    .join('|')
+  let h = 2166136261 >>> 0
+  for (let i = 0; i < text.length; i += 1) {
+    h ^= text.charCodeAt(i)
+    h = Math.imul(h, 16777619) >>> 0
+  }
+  return (h >>> 0).toString(16).padStart(8, '0')
+}
+
+/* ---------- 视图 ---------- */
+
+interface View {
+  scale: number
+  tx: number
+  ty: number
+}
+
+interface Size {
+  w: number
+  h: number
+}
+
+interface WorldBounds {
+  minX: number
+  minY: number
+  maxX: number
+  maxY: number
+}
+
+function worldBounds(positions: MapPosition[]): WorldBounds | null {
+  if (positions.length === 0) return null
+  let minX = Infinity
+  let minY = Infinity
+  let maxX = -Infinity
+  let maxY = -Infinity
+  for (const p of positions) {
+    if (p.x < minX) minX = p.x
+    if (p.y < minY) minY = p.y
+    if (p.x > maxX) maxX = p.x
+    if (p.y > maxY) maxY = p.y
+  }
+  const pad = FIELD_RADIUS * 1.5
+  return { minX: minX - pad, minY: minY - pad, maxX: maxX + pad, maxY: maxY + pad }
+}
+
+/**
+ * 适配视图。只由包围盒与画布尺寸决定 —— 没有随机、没有时间，
+ * 所以"复位视图"永远回到同一个值，截图能重合。
+ */
+function fitViewOf(bounds: WorldBounds | null, size: Size): View {
+  if (!bounds || size.w <= 0 || size.h <= 0) return { scale: 1, tx: 0, ty: 0 }
+  const bw = Math.max(bounds.maxX - bounds.minX, 1)
+  const bh = Math.max(bounds.maxY - bounds.minY, 1)
+  const scale = Math.min(size.w / bw, size.h / bh) * 0.92
+  return {
+    scale,
+    tx: size.w / 2 - ((bounds.minX + bounds.maxX) / 2) * scale,
+    ty: size.h / 2 - ((bounds.minY + bounds.maxY) / 2) * scale,
+  }
+}
+
+/* ---------- 绘制 ---------- */
+
+function drawMap(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  stories: Story[],
+  relations: StoryRelation[],
+  positions: MapPosition[],
+  view: View,
+): void {
+  const posById = new Map(positions.map((p) => [p.storyId, p]))
+  const storyById = new Map(stories.map((s) => [s.id, s]))
+  const toScreen = (x: number, y: number) => ({
+    x: x * view.scale + view.tx,
+    y: y * view.scale + view.ty,
+  })
+
+  /* 1. 未探索：纸白底 */
+  ctx.fillStyle = PAPER
+  ctx.fillRect(0, 0, width, height)
+
+  /* 2. 纸面纹理：位置全部由散列决定，不用 Math.random */
+  ctx.fillStyle = 'rgba(10,10,10,0.055)'
+  const step = 26
+  for (let gy = 0; gy * step < height + step; gy += 1) {
+    for (let gx = 0; gx * step < width + step; gx += 1) {
+      const h = hashUnit(`${gx}:${gy}`, 13)
+      if (h < 0.62) continue
+      const jx = (hashUnit(`${gx}:${gy}`, 17) - 0.5) * 9
+      const jy = (hashUnit(`${gx}:${gy}`, 19) - 0.5) * 9
+      ctx.fillRect(gx * step + jx, gy * step + jy, 1.2, 1.2)
+    }
+  }
+
+  /* 3. 已探索：等值线内部填黑 */
+  const contour = marchingSquares(
+    positions.map((p) => ({ x: p.x, y: p.y, radius: FIELD_RADIUS })),
+    {
+      radius: FIELD_RADIUS,
+      cellSize: FIELD_CELL,
+      threshold: FIELD_THRESHOLD,
+      smoothPasses: 2,
+    },
+  )
+
+  if (contour.paths.length > 0) {
+    ctx.save()
+    ctx.beginPath()
+    for (const path of contour.paths) {
+      if (path.length === 0) continue
+      const first = toScreen(path[0].x, path[0].y)
+      ctx.moveTo(first.x, first.y)
+      for (let i = 1; i < path.length; i += 1) {
+        const pt = toScreen(path[i].x, path[i].y)
+        ctx.lineTo(pt.x, pt.y)
+      }
+      ctx.closePath()
+    }
+    ctx.fillStyle = INK
+    ctx.fill('evenodd')
+
+    // 边界线：比内部再亮一点，让轮廓看得清
+    ctx.lineWidth = 1.6
+    ctx.strokeStyle = 'rgba(10,10,10,0.55)'
+    ctx.stroke()
+    ctx.restore()
+  }
+
+  /* 4. 关系线：只在黑区里可见，用浅灰 */
+  const relationEdges = relations.filter(
+    (r) => posById.has(r.fromStoryId) && posById.has(r.toStoryId),
+  )
+  ctx.save()
+  ctx.strokeStyle = 'rgba(229,229,229,0.24)'
+  ctx.lineWidth = 1
+  for (const r of relationEdges) {
+    const a = posById.get(r.fromStoryId)
+    const b = posById.get(r.toStoryId)
+    if (!a || !b) continue
+    const pa = toScreen(a.x, a.y)
+    const pb = toScreen(b.x, b.y)
+    ctx.beginPath()
+    ctx.moveTo(pa.x, pa.y)
+    ctx.lineTo(pb.x, pb.y)
+    ctx.setLineDash(r.status === 'ai-suggested' ? [5, 4] : [])
+    ctx.stroke()
+  }
+  ctx.setLineDash([])
+  ctx.restore()
+
+  /* 5. 节点：先判断它落在黑区还是白区，决定用黑点还是白点 */
+  const degree = new Map<string, number>()
+  for (const r of relationEdges) {
+    degree.set(r.fromStoryId, (degree.get(r.fromStoryId) ?? 0) + 1)
+    degree.set(r.toStoryId, (degree.get(r.toStoryId) ?? 0) + 1)
+  }
+
+  const inside = (x: number, y: number): boolean => {
+    // 奇偶检测：点是否落在等值线围成的区域内
+    const target = toScreen(x, y)
+    let crossing = 0
+    for (const path of contour.paths) {
+      for (let i = 0; i < path.length; i += 1) {
+        const a = toScreen(path[i].x, path[i].y)
+        const next = path[(i + 1) % path.length]
+        const b = toScreen(next.x, next.y)
+        if ((a.y > target.y) !== (b.y > target.y)) {
+          const t = (target.y - a.y) / (b.y - a.y)
+          if (a.x + t * (b.x - a.x) > target.x) crossing += 1
+        }
+      }
+    }
+    return crossing % 2 === 1
+  }
+
+  /*
+   * 标签避让。
+   *
+   * 8 个点挤在一起时，直接按坐标画标签必然互相压字，图就废了。
+   * 这里先用 measureText 把每个标签的尺寸算出来，再按固定顺序（度数高优先、
+   * 同度数按 storyId 升序）逐个挑位置：候选顺序固定，第一个不撞的位置就用它，
+   * 四个方向都撞就这个标签不画。
+   *
+   * 全程没有随机数、没有时间、没有"上一次画到哪"的残留状态，
+   * 所以同一批坐标每次得到的标签布局完全相同。
+   */
+  ctx.font = '11px system-ui, "Segoe UI", "Noto Sans SC", sans-serif'
+  ctx.textAlign = 'left'
+  ctx.textBaseline = 'middle'
+
+  interface Placed {
+    p: MapPosition
+    story: Story
+    pt: { x: number; y: number }
+    r: number
+    dark: boolean
+    label: string
+    box: { x: number; y: number; w: number; h: number } | null
+  }
+
+  const placed: Placed[] = []
+  for (const p of positions) {
+    const story = storyById.get(p.storyId)
+    if (!story) continue
+    const pt = toScreen(p.x, p.y)
+    const deg = degree.get(p.storyId) ?? 0
+    placed.push({
+      p,
+      story,
+      pt,
+      r: NODE_RADIUS + Math.min(deg, 6) * 0.9,
+      dark: inside(p.x, p.y),
+      label: story.title.length > 11 ? `${story.title.slice(0, 11)}…` : story.title,
+      box: null,
+    })
+  }
+
+  // 度数高的先占位置，避免"关系多的点反而没名字"
+  placed.sort((a, b) => {
+    const da = degree.get(a.p.storyId) ?? 0
+    const db = degree.get(b.p.storyId) ?? 0
+    if (da !== db) return db - da
+    return a.p.storyId < b.p.storyId ? -1 : 1
+  })
+
+  const kept: Placed[] = []
+  const taken: Array<{ x: number; y: number; w: number; h: number }> = []
+  const PAD_X = 4
+  const BOX_H = 15
+  const GAP = 6
+
+  const hitsNode = (b: { x: number; y: number; w: number; h: number }): boolean =>
+    placed.some((o) => {
+      const cx = Math.max(b.x, Math.min(o.pt.x, b.x + b.w))
+      const cy = Math.max(b.y, Math.min(o.pt.y, b.y + b.h))
+      const dx = o.pt.x - cx
+      const dy = o.pt.y - cy
+      return dx * dx + dy * dy < (o.r + 3) * (o.r + 3)
+    })
+
+  for (const item of placed) {
+    const tw = ctx.measureText(item.label).width
+    const boxW = tw + PAD_X * 2
+    const { x, y, r } = { x: item.pt.x, y: item.pt.y, r: item.r }
+    // 候选位置顺序固定：下、上、右下、右上、左、右
+    const candidates = [
+      { x: x - boxW / 2, y: y + r + GAP },
+      { x: x - boxW / 2, y: y - r - GAP - BOX_H },
+      { x: x + r + GAP, y: y - BOX_H / 2 },
+      { x: x - r - GAP - boxW, y: y - BOX_H / 2 },
+      { x: x - boxW / 2, y: y + r + GAP + BOX_H + 2 },
+      { x: x - boxW / 2, y: y - r - GAP - BOX_H * 2 - 2 },
+    ]
+    let chosen: { x: number; y: number; w: number; h: number } | null = null
+    for (const c of candidates) {
+      const box = { x: c.x, y: c.y, w: boxW, h: BOX_H }
+      if (box.x < 2 || box.y < 2 || box.x + box.w > width - 2 || box.y + box.h > height - 2) continue
+      if (hitsNode(box)) continue
+      const clash = taken.some(
+        (t) =>
+          box.x < t.x + t.w + 2 &&
+          t.x < box.x + box.w + 2 &&
+          box.y < t.y + t.h + 2 &&
+          t.y < box.y + box.h + 2,
+      )
+      if (clash) continue
+      chosen = box
+      break
+    }
+    if (!chosen) continue
+    item.box = chosen
+    taken.push(chosen)
+    kept.push(item)
+  }
+
+  for (const item of placed) {
+    const { pt, r, dark, story } = item
+
+    // 外圈光晕，让点从底色上浮起来
+    ctx.beginPath()
+    ctx.arc(pt.x, pt.y, r + 3.5, 0, Math.PI * 2)
+    ctx.fillStyle = dark ? 'rgba(229,229,229,0.10)' : 'rgba(10,10,10,0.08)'
+    ctx.fill()
+
+    ctx.beginPath()
+    ctx.arc(pt.x, pt.y, r, 0, Math.PI * 2)
+    ctx.fillStyle = dark ? INK_TEXT : INK
+    ctx.fill()
+    ctx.lineWidth = 1.4
+    ctx.strokeStyle = dark ? INK : PAPER
+    ctx.stroke()
+
+    // AI 生成的怪谈加一个空心环，和手写的区分开
+    if (story.aiGenerated) {
+      ctx.beginPath()
+      ctx.arc(pt.x, pt.y, r + 4, 0, Math.PI * 2)
+      ctx.strokeStyle = dark ? 'rgba(229,229,229,0.55)' : 'rgba(10,10,10,0.45)'
+      ctx.lineWidth = 1
+      ctx.stroke()
+    }
+  }
+
+  // 标签最后画，压在点上面，保证读得清
+  ctx.font = '11px system-ui, "Segoe UI", "Noto Sans SC", sans-serif'
+  ctx.textAlign = 'left'
+  ctx.textBaseline = 'middle'
+  for (const item of kept) {
+    const box = item.box
+    if (!box) continue
+    ctx.fillStyle = item.dark ? 'rgba(10,10,10,0.88)' : 'rgba(233,231,225,0.94)'
+    ctx.fillRect(box.x, box.y, box.w, box.h)
+    ctx.fillStyle = item.dark ? INK_TEXT : PAPER_TEXT
+    ctx.fillText(item.label, box.x + PAD_X, box.y + box.h / 2 + 0.5)
+  }
+}
+
+/* ---------- 页面 ---------- */
+
+interface PanState {
+  /** 布局指纹：包围盒变了就作废，回到适配视图 */
+  key: string
+  view: View
+}
+
+export default function MapPage() {
+  const [stories, setStories] = useState<Story[]>([])
+  const [relations, setRelations] = useState<StoryRelation[]>([])
+  const [positions, setPositions] = useState<MapPosition[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [size, setSize] = useState<Size>({ w: 0, h: 0 })
+  const [pan, setPan] = useState<PanState | null>(null)
+
+  const canvasRef = useRef<HTMLCanvasElement | null>(null)
+  const roRef = useRef<ResizeObserver | null>(null)
+  const dragRef = useRef<{ x: number; y: number; base: View } | null>(null)
+
+  /* 载入 + 补齐坐标。effect 里不写同步 setState，全部在 promise 回调里落定。 */
+  useEffect(() => {
+    let alive = true
+    void (async () => {
+      try {
+        const [s, r] = await Promise.all([
+          repository.listStories({}),
+          repository.listRelations(),
+        ])
+        const res = await ensurePositions(s, r)
+        if (!alive) return
+        setStories(s)
+        setRelations(r)
+        setPositions(res.positions)
+        setLoading(false)
+      } catch (err) {
+        if (!alive) return
+        setError(err instanceof Error ? err.message : String(err))
+        setLoading(false)
+      }
+    })()
+    return () => {
+      alive = false
+    }
+  }, [])
+
+  /*
+   * 画布尺寸跟随容器。
+   *
+   * 用 callback ref 而不是 useRef + useEffect：载入期间页面提前 return 了占位内容，
+   * 那段 JSX 里没有 canvas。如果在 effect 里取 wrapRef 会拿到 null，
+   * 而 effect 的依赖是空数组、只跑一次，等数据回来 canvas 挂上去时也不会重跑，
+   * 结果就是 canvas 永远停在 HTML 默认的 300×150。
+   * callback ref 在真实节点挂载/卸载时各触发一次，天然跟着 DOM 走。
+   */
+  const attachWrap = useCallback((wrap: HTMLDivElement | null) => {
+    roRef.current?.disconnect()
+    roRef.current = null
+    if (!wrap) return
+
+    const apply = () => {
+      const canvas = wrap.querySelector('canvas')
+      if (!canvas) return
+      const rect = wrap.getBoundingClientRect()
+      const w = Math.max(240, Math.floor(rect.width))
+      const h = Math.max(240, Math.floor(rect.height))
+      const dpr = Math.min(globalThis.devicePixelRatio || 1, 2)
+      if (canvas.width !== Math.floor(w * dpr)) canvas.width = Math.floor(w * dpr)
+      if (canvas.height !== Math.floor(h * dpr)) canvas.height = Math.floor(h * dpr)
+      canvas.style.width = `${w}px`
+      canvas.style.height = `${h}px`
+      const ctx = canvas.getContext('2d')
+      if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+      setSize((prev) => (prev.w === w && prev.h === h ? prev : { w, h }))
+    }
+
+    const ro = new ResizeObserver(apply)
+    ro.observe(wrap)
+    roRef.current = ro
+    apply()
+  }, [])
+
+  const bounds = useMemo(() => worldBounds(positions), [positions])
+  const fit = useMemo(() => fitViewOf(bounds, size), [bounds, size])
+
+  /* 平移缩放只在包围盒没变时有效；包围盒一变就自动回到适配视图 */
+  const layoutKey = bounds
+    ? `${bounds.minX.toFixed(1)},${bounds.minY.toFixed(1)},${bounds.maxX.toFixed(1)},${bounds.maxY.toFixed(1)}`
+    : ''
+  const view = pan && pan.key === layoutKey ? pan.view : fit
+
+  /* 绘制。画到 canvas 是写外部系统，不涉及 setState。 */
+  useEffect(() => {
+    const canvas = canvasRef.current
+    if (!canvas) return
+    const ctx = canvas.getContext('2d')
+    if (!ctx || size.w === 0 || size.h === 0) return
+    drawMap(ctx, size.w, size.h, stories, relations, positions, view)
+  }, [stories, relations, positions, view, size])
+
+  const updateView = useCallback(
+    (next: View) => {
+      setPan({ key: layoutKey, view: next })
+    },
+    [layoutKey],
+  )
+
+  /* 拖动平移 */
+  const onPointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    dragRef.current = { x: e.clientX, y: e.clientY, base: view }
+    e.currentTarget.setPointerCapture(e.pointerId)
+  }
+  const onPointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const d = dragRef.current
+    if (!d) return
+    updateView({
+      scale: d.base.scale,
+      tx: d.base.tx + (e.clientX - d.x),
+      ty: d.base.ty + (e.clientY - d.y),
+    })
+  }
+  const onPointerUp = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    dragRef.current = null
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId)
+    }
+  }
+
+  const resetView = () => setPan(null)
+  const zoom = (factor: number) => {
+    const cx = size.w / 2
+    const cy = size.h / 2
+    const scale = Math.min(Math.max(view.scale * factor, 0.08), 6)
+    const k = scale / view.scale
+    updateView({ scale, tx: cx - (cx - view.tx) * k, ty: cy - (cy - view.ty) * k })
+  }
+
+  /* 滚轮缩放：以指针位置为锚点 */
+  const onWheel = (e: React.WheelEvent<HTMLCanvasElement>) => {
+    e.preventDefault()
+    const canvas = canvasRef.current
+    if (!canvas) return
+    const rect = canvas.getBoundingClientRect()
+    const mx = e.clientX - rect.left
+    const my = e.clientY - rect.top
+    const factor = e.deltaY < 0 ? 1.12 : 1 / 1.12
+    const scale = Math.min(Math.max(view.scale * factor, 0.08), 6)
+    const k = scale / view.scale
+    updateView({ scale, tx: mx - (mx - view.tx) * k, ty: my - (my - view.ty) * k })
+  }
+
+  /* 重新布局：这是用户点击触发的，允许同步 setState */
+  const rebuild = () => {
+    setLoading(true)
+    setPan(null)
+    void (async () => {
+      try {
+        await repository.clearMapPositions()
+        const [s, r] = await Promise.all([
+          repository.listStories({}),
+          repository.listRelations(),
+        ])
+        const res = await ensurePositions(s, r)
+        setStories(s)
+        setRelations(r)
+        setPositions(res.positions)
+        setError(null)
+      } catch (err) {
+        setError(err instanceof Error ? err.message : String(err))
+      } finally {
+        setLoading(false)
+      }
+    })()
+  }
+
+  const fp = fingerprint(positions)
+  const aiCount = stories.filter((s) => s.aiGenerated).length
+  const isolated = stories.filter(
+    (s) => !relations.some((r) => r.fromStoryId === s.id || r.toStoryId === s.id),
+  ).length
+
+  if (loading) return <p className="text-sm text-neutral-500">读取中…</p>
+  if (error) {
+    return (
+      <p className="border border-red-900/60 bg-red-950/20 px-4 py-3 text-sm text-red-300">
+        地图读取失败：{error}
+      </p>
+    )
+  }
+
+  return (
+    <section className="space-y-4">
+      <header className="space-y-2">
+        <div className="flex flex-wrap items-baseline justify-between gap-3">
+          <h1 className="text-2xl font-semibold text-neutral-50">探索地图</h1>
+          <p className="font-mono text-[11px] text-neutral-500">
+            坐标指纹 {fp}
+            <span className="ml-2 font-sans text-neutral-600">刷新前后应当完全一致</span>
+          </p>
+        </div>
+        <p className="text-sm text-neutral-500">
+          黑的是已经走进去的地方，白的是还没走到的。边界不是画出来的装饰，是按你导入的怪谈位置算出来的等值线。
+        </p>
+        <ModeBanner />
+      </header>
+
+      <div className="grid gap-3 lg:grid-cols-[1fr_18rem]">
+        {/*
+          第一个 grid 子项必须 min-w-0。
+          否则 1fr 轨道的 min-content 会被 canvas 的固定像素宽度撑住，
+          画布量出来 700 之后就再也收不回去 —— 表现为首次进页面比其他情况宽 14px，
+          同一份坐标画出两种尺寸的图，截图就不可能重合。
+        */}
+        <div className="min-w-0 space-y-2">
+          <div
+            ref={attachWrap}
+            className="h-[26rem] overflow-hidden border border-neutral-800 sm:h-[34rem]"
+          >
+            <canvas
+              ref={canvasRef}
+              className="kc-map-canvas cursor-grab active:cursor-grabbing"
+              onPointerDown={onPointerDown}
+              onPointerMove={onPointerMove}
+              onPointerUp={onPointerUp}
+              onPointerCancel={onPointerUp}
+              onWheel={onWheel}
+            />
+          </div>
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <button
+              type="button"
+              onClick={resetView}
+              className="border border-neutral-700 px-3 py-1.5 text-neutral-200 hover:border-neutral-500"
+            >
+              复位视图
+            </button>
+            <button
+              type="button"
+              onClick={() => zoom(1.25)}
+              aria-label="放大"
+              className="border border-neutral-800 px-2.5 py-1.5 text-neutral-300 hover:border-neutral-600"
+            >
+              +
+            </button>
+            <button
+              type="button"
+              onClick={() => zoom(1 / 1.25)}
+              aria-label="缩小"
+              className="border border-neutral-800 px-2.5 py-1.5 text-neutral-300 hover:border-neutral-600"
+            >
+              −
+            </button>
+            <button
+              type="button"
+              onClick={rebuild}
+              className="border border-neutral-800 px-3 py-1.5 text-neutral-400 hover:border-neutral-600 hover:text-neutral-200"
+            >
+              重新布局
+            </button>
+            <span className="text-neutral-600">拖动平移 · 滚轮缩放</span>
+          </div>
+        </div>
+
+        <aside className="space-y-3">
+          <dl className="grid grid-cols-2 gap-2 text-xs">
+            <div className="border border-neutral-800 px-3 py-2">
+              <dt className="text-neutral-600">已探索</dt>
+              <dd className="mt-0.5 text-lg text-neutral-100">{stories.length}</dd>
+            </div>
+            <div className="border border-neutral-800 px-3 py-2">
+              <dt className="text-neutral-600">关系</dt>
+              <dd className="mt-0.5 text-lg text-neutral-100">{relations.length}</dd>
+            </div>
+            <div className="border border-neutral-800 px-3 py-2">
+              <dt className="text-neutral-600">AI 创作</dt>
+              <dd className="mt-0.5 text-lg text-neutral-100">{aiCount}</dd>
+            </div>
+            <div className="border border-neutral-800 px-3 py-2">
+              <dt className="text-neutral-600">还没连线</dt>
+              <dd className="mt-0.5 text-lg text-neutral-100">{isolated}</dd>
+            </div>
+          </dl>
+
+          <div className="space-y-2 border border-neutral-800 px-3 py-3 text-[11px] leading-relaxed text-neutral-500">
+            <p className="text-neutral-300">图例</p>
+            <div className="flex items-center gap-2">
+              <span className="inline-block h-3 w-3 bg-[#0a0a0a] ring-1 ring-neutral-600" />
+              <span>黑色 = 已探索</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="inline-block h-3 w-3 border border-neutral-600 bg-[#e9e7e1]" />
+              <span>白色 = 未探索</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="inline-block h-2.5 w-2.5 rounded-full bg-neutral-200 ring-1 ring-neutral-500" />
+              <span>一个怪谈，越大关系越多</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="inline-block h-2.5 w-2.5 rounded-full border border-dashed border-neutral-400" />
+              <span>加空心环的是 AI 创作</span>
+            </div>
+          </div>
+
+          {/*
+            这里刻意不放"本次为 N 篇补了位置"这类一次性提示：
+            它只在首次进入时出现，会让"刷新前后截图一致"变成不成立。
+            首次补位的数量改在验证文档里记录，不进画面。
+          */}
+          <p className="text-[11px] leading-relaxed text-neutral-600">
+            坐标存在数据层里（{repository.mapStorageNote()}）。地图只读取怪谈，不改它们。
+            同一批怪谈，坐标算一次就固定下来，之后每次进来都是同一张图。
+          </p>
+
+          <Link
+            to="/graph"
+            className="inline-block text-xs text-neutral-400 underline underline-offset-4"
+          >
+            看关系图谱 →
+          </Link>
+        </aside>
+      </div>
+    </section>
+  )
+}

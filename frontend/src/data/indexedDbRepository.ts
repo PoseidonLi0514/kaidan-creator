@@ -13,6 +13,7 @@ import type {
   CreateRelationInput,
   CreateStoryInput,
   DataSourceInfo,
+  MapPosition,
   StoryFilter,
   StoryRepository,
 } from './types'
@@ -21,10 +22,11 @@ import type { Story, StoryElement, StoryRelation } from '../types/domain'
 import { DEMO_MODE_LABEL } from './config'
 
 const DB_NAME = 'kaidan-creator'
-const DB_VERSION = 1
+const DB_VERSION = 2
 const STORE_STORIES = 'stories'
 const STORE_ELEMENTS = 'elements'
 const STORE_RELATIONS = 'relations'
+const STORE_MAP = 'mapPositions'
 
 let dbPromise: Promise<IDBDatabase> | null = null
 
@@ -50,6 +52,10 @@ function openDb(): Promise<IDBDatabase> {
         const r = db.createObjectStore(STORE_RELATIONS, { keyPath: 'id' })
         r.createIndex('fromStoryId', 'fromStoryId')
         r.createIndex('toStoryId', 'toStoryId')
+      }
+      if (!db.objectStoreNames.contains(STORE_MAP)) {
+        // keyPath 用 storyId：一篇怪谈在地图上只有一个坐标
+        db.createObjectStore(STORE_MAP, { keyPath: 'storyId' })
       }
     }
     req.onsuccess = () => resolve(req.result)
@@ -294,6 +300,34 @@ class IndexedDbStoryRepository implements StoryRepository {
 
   async deleteRelation(id: string): Promise<void> {
     await tx(STORE_RELATIONS, 'readwrite', (t) => t.objectStore(STORE_RELATIONS).delete(id))
+  }
+
+  async listMapPositions(): Promise<MapPosition[]> {
+    const all = await tx<MapPosition[]>(STORE_MAP, 'readonly', (t) =>
+      t.objectStore(STORE_MAP).getAll(),
+    )
+    // 排序保证同一批数据每次返回同序，渲染与校验都不受 IndexedDB 内部顺序影响
+    return all.sort((a, b) => (a.storyId < b.storyId ? -1 : 1))
+  }
+
+  async saveMapPositions(positions: MapPosition[]): Promise<void> {
+    if (positions.length === 0) return
+    await tx(STORE_MAP, 'readwrite', (t) =>
+      new Promise<void>((resolve, reject) => {
+        const store = t.objectStore(STORE_MAP)
+        for (const p of positions) store.put(p)
+        store.count().onsuccess = () => resolve()
+        store.count().onerror = () => reject(new DataError('写入地图坐标失败', 'db_map_write'))
+      }),
+    )
+  }
+
+  async clearMapPositions(): Promise<void> {
+    await tx(STORE_MAP, 'readwrite', (t) => t.objectStore(STORE_MAP).clear())
+  }
+
+  mapStorageNote(): string {
+    return '坐标存在这台浏览器的 IndexedDB 里'
   }
 }
 

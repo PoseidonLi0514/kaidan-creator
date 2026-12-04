@@ -22,6 +22,7 @@ import type {
   CreateRelationInput,
   CreateStoryInput,
   DataSourceInfo,
+  MapPosition,
   StoryFilter,
   StoryRepository,
 } from './types'
@@ -276,6 +277,107 @@ class RestStoryRepository implements StoryRepository {
   async deleteRelation(id: string): Promise<void> {
     await request<void>(`/api/relations/${encodeURIComponent(id)}`, { method: 'DELETE' })
   }
+
+  /*
+   * 地图坐标。
+   *
+   * 契约：GET/PUT/DELETE /api/map-positions。后端还没实现这三个路由（本轮不动后端），
+   * 所以这里在拿到 404 时退回浏览器本地存储 —— 但会把实际存储位置报给界面，
+   * 由页面如实显示"坐标暂存在这台浏览器"，不假装已经存到后端。
+   * 无论存在哪里，刷新拿到的都是同一组坐标，截图一致性不受影响。
+   */
+  async listMapPositions(): Promise<MapPosition[]> {
+    try {
+      const rows = await request<Array<{ story_id: string; x: number; y: number }>>(
+        '/api/map-positions',
+      )
+      const remote = rows.map((r) => ({ storyId: r.story_id, x: r.x, y: r.y }))
+      mapPositionStore.setSource('backend')
+      return remote.sort((a, b) => (a.storyId < b.storyId ? -1 : 1))
+    } catch (err) {
+      if (!isMissingRoute(err)) throw err
+      mapPositionStore.setSource('local')
+      return mapPositionStore.list()
+    }
+  }
+
+  async saveMapPositions(positions: MapPosition[]): Promise<void> {
+    if (positions.length === 0) return
+    try {
+      await request<void>('/api/map-positions', {
+        method: 'PUT',
+        body: JSON.stringify({
+          positions: positions.map((p) => ({ story_id: p.storyId, x: p.x, y: p.y })),
+        }),
+      })
+      mapPositionStore.setSource('backend')
+    } catch (err) {
+      if (!isMissingRoute(err)) throw err
+      mapPositionStore.setSource('local')
+      mapPositionStore.save(positions)
+    }
+  }
+
+  async clearMapPositions(): Promise<void> {
+    try {
+      await request<void>('/api/map-positions', { method: 'DELETE' })
+      mapPositionStore.setSource('backend')
+    } catch (err) {
+      if (!isMissingRoute(err)) throw err
+      mapPositionStore.setSource('local')
+      mapPositionStore.clear()
+    }
+  }
+
+  mapStorageNote(): string {
+    if (mapPositionStore.source === 'backend') return '坐标存在后端'
+    return '后端还没有地图接口，坐标暂存在这台浏览器'
+  }
+}
+
+/* ---------- 地图坐标的本地兜底 ---------- */
+
+const MAP_STORE_KEY = 'kaidan.mapPositions'
+
+type MapStoreSource = 'backend' | 'local'
+
+/**
+ * 后端没有地图坐标路由时的本地兜底。只存坐标，不含任何怪谈内容。
+ * 同样做排序输出，保证读取顺序稳定。
+ */
+const mapPositionStore = {
+  source: 'backend' as MapStoreSource,
+  setSource(s: MapStoreSource) {
+    this.source = s
+  },
+  list(): MapPosition[] {
+    try {
+      const raw = globalThis.localStorage?.getItem(MAP_STORE_KEY)
+      if (!raw) return []
+      const parsed = JSON.parse(raw) as MapPosition[]
+      if (!Array.isArray(parsed)) return []
+      return parsed
+        .filter((p) => typeof p?.storyId === 'string' && Number.isFinite(p.x) && Number.isFinite(p.y))
+        .sort((a, b) => (a.storyId < b.storyId ? -1 : 1))
+    } catch {
+      return []
+    }
+  },
+  save(positions: MapPosition[]) {
+    const merged = new Map(this.list().map((p) => [p.storyId, p]))
+    for (const p of positions) merged.set(p.storyId, p)
+    const out = Array.from(merged.values()).sort((a, b) => (a.storyId < b.storyId ? -1 : 1))
+    globalThis.localStorage?.setItem(MAP_STORE_KEY, JSON.stringify(out))
+  },
+  clear() {
+    globalThis.localStorage?.removeItem(MAP_STORE_KEY)
+  },
+}
+
+/** 后端没这条路由时 DataError.code 会是 not_found 或 http 404。 */
+function isMissingRoute(err: unknown): boolean {
+  if (!(err instanceof DataError)) return false
+  return err.code === 'not_found' || err.code === 'http' || err.status === 404 || err.status === 405
 }
 
 export const restRepository = new RestStoryRepository()
