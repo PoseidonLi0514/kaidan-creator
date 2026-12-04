@@ -1,32 +1,20 @@
-# React + TypeScript + Vite
+# Kaidan Creator · 前端
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+React 19 + TypeScript + Vite 8 + Tailwind CSS v4 + Zustand + React Flow。
 
-Currently, two official plugins are available:
+## 命令
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+npm install
+npm run dev      # http://localhost:5173/kaidan-creator/
+npm run build    # 产物 dist/
+npm run preview  # 预览生产构建
+npm run lint     # oxlint
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+## 关键约定
+
+- `vite.config.ts` 的 `base` 固定为 `'/kaidan-creator/'`，与 GitHub Pages 子路径一致；改仓库名必须同步改这里。
+- 路由使用 `HashRouter`（`src/main.tsx`），因为 Pages 无法做 SPA 回退重写。
+- 开发期 `/api` 由 Vite 代理到 `http://127.0.0.1:8000`，生产环境走真实后端地址。
+- 前端必须能脱离后端独立打开；后端不可用时 AI 功能显示「未连接」，不伪造结果。
