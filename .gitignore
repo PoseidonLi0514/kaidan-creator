@@ -50,3 +50,7 @@ desktop.ini
 *.log
 .cache/
 tmp/
+
+# ---- 浏览器测试 profile 与本地备份导出（不入库） ----
+.acceptance-profile/
+kaidan-backup-*.json

@@ -2,6 +2,7 @@ import { Suspense, lazy, useEffect } from 'react'
 import { Link, Route, Routes } from 'react-router-dom'
 import ArchivePage from './pages/ArchivePage'
 import CreatePage from './pages/CreatePage'
+import DataPage from './pages/DataPage'
 import HomePage from './pages/HomePage'
 import MapPage from './pages/MapPage'
 import NotFoundPage from './pages/NotFoundPage'
@@ -56,6 +57,9 @@ function App() {
           <Link to="/graph" className="text-sm text-neutral-400 hover:text-neutral-100">
             关系图谱
           </Link>
+          <Link to="/data" className="text-sm text-neutral-400 hover:text-neutral-100">
+            数据管理
+          </Link>
           <Link to="/settings" className="text-sm text-neutral-400 hover:text-neutral-100">
             设置
           </Link>
@@ -85,6 +89,7 @@ function App() {
               </Suspense>
             }
           />
+          <Route path="/data" element={<DataPage />} />
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>

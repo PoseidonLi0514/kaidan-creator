@@ -20,7 +20,7 @@
 - [x] 无 Key 时明确降级：503 `ai_not_configured`，前端按钮禁用，不伪造结果
 - [x] **探索地图**：确定性布局 + Marching Squares 有机边界，坐标存进数据层，刷新逐字节一致
 - [x] **关系图谱**：力导向布局 + 矩形碰撞松弛，可拖动/缩放，点节点看详情、点连线看关系解释
-- [ ] 阶段 C 剩余：数据管理页
+- [x] **数据管理页**：导出 JSON（带版本号与导出时间）/ 导入（先整份校验，冲突选覆盖或跳过）/ 清空（二次确认 + 恢复提示）
 - [ ] 阶段 F：真实数据驱动的黑白地图与有机边界（密度场分级取多等值线）
 
 ## 目录
@@ -38,10 +38,11 @@ kaidan-creator/
 │   │   ├── lib/importParsers.ts   # TXT / Markdown 解析
 │   │   ├── lib/graphLayout.ts     # 确定性力导向 + 归一化 + 矩形碰撞松弛
 │   │   ├── lib/contour.ts         # Marching Squares 等值线
+│   │   ├── data/backup.ts         # 备份导出 / 校验 / 导入
 │   │   ├── data/aiClient.ts       # SSE 手解 + AI 接口封装
 │   │   ├── types/graph.ts         # StoryNode / RelationEdge 类型
 │   │   ├── components/            # ModeBanner、ImportPanel、AiPanel、StoryNodeCard
-│   │   ├── pages/                 # Home / Archive / StoryDetail / Create / Settings / Map / Graph
+│   │   ├── pages/                 # Home / Archive / StoryDetail / Create / Settings / Map / Graph / Data
 │   │   └── store/useAppStore.ts
 │   └── vite.config.ts
 ├── backend/             # FastAPI + SQLAlchemy + SQLite
@@ -175,6 +176,7 @@ OPENAI_API_KEY=test-key .venv/Scripts/python.exe -m uvicorn main:app --port 8001
 - 阶段 C 第一部分：[docs/STAGE_C_VERIFY.md](docs/STAGE_C_VERIFY.md)
 - 阶段 C 第二部分：[docs/STAGE_C2_VERIFY.md](docs/STAGE_C2_VERIFY.md)
 - 阶段 C 第三部分：[docs/STAGE_C3_VERIFY.md](docs/STAGE_C3_VERIFY.md)
+- 数据管理页：[docs/STAGE_DATA_VERIFY.md](docs/STAGE_DATA_VERIFY.md)
 
 ## 约定
 
