@@ -16,7 +16,8 @@ from app.errors import (
     unhandled_error_handler,
     validation_error_handler,
 )
-from app.routers import health
+from app.db import Base, engine
+from app.routers import health, stories
 
 app = FastAPI(
     title=settings.app_name,
@@ -38,7 +39,14 @@ app.add_exception_handler(StarletteHTTPException, http_error_handler)
 app.add_exception_handler(RequestValidationError, validation_error_handler)
 app.add_exception_handler(Exception, unhandled_error_handler)
 
+@app.on_event("startup")
+def _ensure_tables() -> None:
+    """阶段 C：直接建表。阶段 D 引入迁移后再换成 Alembic。"""
+    Base.metadata.create_all(bind=engine)
+
+
 app.include_router(health.router, prefix="/api")
+app.include_router(stories.router, prefix="/api")
 
 
 if __name__ == "__main__":
