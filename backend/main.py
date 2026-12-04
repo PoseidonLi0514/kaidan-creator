@@ -17,7 +17,7 @@ from app.errors import (
     validation_error_handler,
 )
 from app.db import Base, engine
-from app.routers import health, stories
+from app.routers import ai, health, stories
 
 app = FastAPI(
     title=settings.app_name,
@@ -47,6 +47,7 @@ def _ensure_tables() -> None:
 
 app.include_router(health.router, prefix="/api")
 app.include_router(stories.router, prefix="/api")
+app.include_router(ai.router, prefix="/api")
 
 
 if __name__ == "__main__":

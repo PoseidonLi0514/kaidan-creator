@@ -6,18 +6,19 @@
 
 ## 当前阶段
 
-**阶段 C 第一部分 — 数据层 + 档案馆 + 详情页**（已完成并实测）
+**阶段 C 第二部分 — AI 解析与 AI 生成**（已完成并实测）
 
-- [x] 统一数据访问接口：`Story` / `StoryElement` / `StoryRelation`
-- [x] 两个实现：IndexedDB 演示、REST 后端，按 `VITE_DATA_MODE` 切换，页面代码不变
-- [x] `frontend/.env.example`（`VITE_DATA_MODE`、`VITE_API_BASE`）
-- [x] 怪谈档案馆：列表、搜索、按来源筛选、导入 TXT 与 Markdown
+- [x] 统一数据访问接口：`Story` / `StoryElement` / `StoryRelation`，两实现按 `VITE_DATA_MODE` 切换
+- [x] 怪谈档案馆：列表、搜索、按来源筛选（含「AI 创作」）、导入 TXT 与 Markdown
 - [x] 怪谈详情页：原文、元素、来源、关系
-- [x] 演示模式界面明确标注，不伪造 AI 结果
-- [x] 后端 CRUD 接口（`/api/stories`、`/api/elements`、`/api/relations`）
-- [ ] 阶段 C 剩余：探索地图、关系图谱、AI 创作页、模型设置、数据管理
-- [ ] 阶段 D：AI 结构化解析
-- [ ] 阶段 E：四种生成方式
+- [x] **AI 结构化解析**：JSON 校验 + 失败重试（记录 `attempts`）、保留原始名与标准化名、
+      保存模型/提示词版本/温度/max_tokens/耗时、重复解析幂等、元素可手动修正
+- [x] **AI 生成四种方式**：单篇衍生 / 多篇融合 / 随机新故事 / 指定元素
+- [x] **流式输出 + 中途停止**（SSE，停止后已产出部分保留在 `generation_runs`）
+- [x] AI 生成内容全程标记（`ai_generated` / `origin='ai'` / 关系 `derived`）
+- [x] 模型设置页（改 base_url / model / 温度 / max_tokens，**读不到也写不了密钥**）
+- [x] 无 Key 时明确降级：503 `ai_not_configured`，前端按钮禁用，不伪造结果
+- [ ] 阶段 C 剩余：探索地图、关系图谱、数据管理页
 - [ ] 阶段 F：真实数据驱动的黑白地图与有机边界
 
 ## 目录
@@ -33,15 +34,21 @@ kaidan-creator/
 │   │   │   ├── restRepository.ts
 │   │   │   └── config.ts          # VITE_DATA_MODE / VITE_API_BASE
 │   │   ├── lib/importParsers.ts   # TXT / Markdown 解析
-│   │   ├── components/            # ModeBanner、ImportPanel
-│   │   ├── pages/                 # Home / Archive / StoryDetail
+│   │   ├── data/aiClient.ts       # SSE 手解 + AI 接口封装
+│   │   ├── components/            # ModeBanner、ImportPanel、AiPanel
+│   │   ├── pages/                 # Home / Archive / StoryDetail / Create / Settings
 │   │   └── store/useAppStore.ts
 │   └── vite.config.ts
 ├── backend/             # FastAPI + SQLAlchemy + SQLite
 │   ├── app/
-│   │   ├── models.py              # stories / story_elements / story_relations
-│   │   ├── schemas.py
-│   │   └── routers/stories.py
+│   │   ├── models.py              # stories / story_elements / story_relations / generation_runs
+│   │   ├── schemas.py             # 数据库出入参
+│   │   ├── ai_schemas.py          # 模型必须返回的结构（Pydantic 校验）
+│   │   ├── ai_prompts.py          # 提示词 + 版本号 + 重试上限
+│   │   ├── ai_client.py           # OpenAI 调用、SSE 流、错误归一化
+│   │   ├── ai_settings.py         # 非密钥运行时设置（JSON，已 gitignore）
+│   │   └── routers/               # health / stories / ai
+│   ├── tools/mock_openai.py       # 本地 OpenAI 协议桩（仅测试用）
 │   ├── main.py
 │   └── requirements.txt
 ├── docs/
@@ -119,9 +126,49 @@ scripts\dev.bat
 
 错误格式统一为 `{code, message, detail}`。
 
-## 验收记录（阶段 C 第一部分）
+## AI 相关接口（阶段 C 第二部分）
 
-见 [docs/STAGE_C_VERIFY.md](docs/STAGE_C_VERIFY.md)：构建输出、浏览器实测步骤、截图。
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| GET | `/api/settings/ai` | 当前模型设置 + `configured` + `key_source`（**不含密钥**） |
+| PATCH | `/api/settings/ai` | 改 base_url / model / 温度 / max_tokens / 超时 |
+| POST | `/api/settings/test-connection` | 发一次最小请求验证连通性 |
+| POST | `/api/stories/{id}/analyze` | 结构化解析：摘要 + 标签 + 元素（原文不可变） |
+| POST | `/api/generate` | 四种模式生成，`text/event-stream` 流式返回 |
+| GET | `/api/generate/{run_id}` | 取某次生成的状态与已产出内容 |
+| POST | `/api/generate/{run_id}/save` | 把草稿保存为怪谈（标 `ai_generated`） |
+
+### 接真模型
+
+密钥只从 `backend/.env` 的 `OPENAI_API_KEY` 读，前端任何地方都不碰它：
+
+```bash
+cd backend
+cp .env.example .env
+# 编辑 .env：
+#   OPENAI_API_KEY=你的密钥
+#   OPENAI_BASE_URL=https://api.openai.com/v1   （换兼容服务就改这里）
+#   OPENAI_MODEL=gpt-4o-mini
+.venv/Scripts/python.exe -m uvicorn main:app --reload --port 8000
+```
+
+没配 Key 时后端不会崩，只是 AI 接口统一返回 `503 ai_not_configured`，界面显示「未配置密钥」。
+
+### 没有 Key 怎么验证
+
+```bash
+cd backend
+.venv/Scripts/python.exe tools/mock_openai.py 8765      # 终端 A：本地协议桩
+# 终端 B：把它当模型用
+OPENAI_API_KEY=test-key .venv/Scripts/python.exe -m uvicorn main:app --port 8001
+```
+
+桩会故意让第一次解析返回非 JSON，用来验证后端识别坏输出并重试的路径。
+
+## 验收记录
+
+- 阶段 C 第一部分：[docs/STAGE_C_VERIFY.md](docs/STAGE_C_VERIFY.md)
+- 阶段 C 第二部分：[docs/STAGE_C2_VERIFY.md](docs/STAGE_C2_VERIFY.md)
 
 ## 约定
 
@@ -130,6 +177,7 @@ scripts\dev.bat
 3. API Key 只由后端从环境变量读取；不进前端、不进 localStorage、不进仓库、不进日志。
 4. GitHub Pages 只托管静态文件，前端必须有独立演示模式并明确标注。
 5. 后端不可用时，AI 功能显示「未连接」，不伪造结果。
+6. AI 生成先落 `generation_runs` 草稿，用户点「保存为怪谈」才进档案馆。
 
 ## 部署
 

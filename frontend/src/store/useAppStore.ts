@@ -35,6 +35,8 @@ interface ArchiveState {
   detailLoading: boolean
   detailError: string | null
   loadStory: (id: string) => Promise<void>
+  /** 静默重载：拉最新数据但不先清空当前内容，用于解析/编辑后刷新，避免页面闪断 */
+  refreshStory: (id: string) => Promise<void>
   clearDetail: () => void
   addElement: (input: {
     kind: StoryElement['kind']
@@ -136,6 +138,29 @@ export const useAppStore = create<ArchiveState>((set, get) => ({
       })
     } catch (err) {
       set({ detailLoading: false, detailError: errorText(err) })
+    }
+  },
+
+  refreshStory: async (id) => {
+    try {
+      const story = await repository.getStory(id)
+      if (!story) return
+      const [elements, relations] = await Promise.all([
+        repository.listElements(id),
+        repository.listRelations(id),
+      ])
+      const otherIds = Array.from(
+        new Set(relations.map((r) => (r.fromStoryId === id ? r.toStoryId : r.fromStoryId))),
+      )
+      const others = await Promise.all(otherIds.map((oid) => repository.getStory(oid)))
+      set({
+        current: story,
+        elements,
+        relations,
+        relatedStories: others.filter((x): x is Story => x !== null),
+      })
+    } catch {
+      // 静默刷新失败不影响已有内容
     }
   },
 

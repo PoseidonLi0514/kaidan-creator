@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import AiPanel from '../components/AiPanel'
 import ModeBanner from '../components/ModeBanner'
 import { useAppStore } from '../store/useAppStore'
 import {
@@ -154,6 +155,8 @@ export default function StoryDetailPage() {
           </div>
         )}
       </header>
+
+      {!isDemoMode && <AiPanel story={current} />}
 
       {/* 正文：原文，逐字呈现 */}
       <section className="space-y-3">

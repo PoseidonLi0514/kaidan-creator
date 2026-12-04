@@ -127,6 +127,7 @@ def create_element(payload: ElementIn, db: Session = Depends(get_db)) -> Element
         story_id=payload.story_id,
         kind=payload.kind,
         name=payload.name.strip(),
+        normalized_name=payload.normalized_name.strip() or payload.name.strip(),
         description=payload.description,
         origin=payload.origin,
     )

@@ -6,7 +6,7 @@
  */
 
 /** 怪谈的来源方式 */
-export type StorySourceType = 'import-txt' | 'import-md' | 'manual'
+export type StorySourceType = 'import-txt' | 'import-md' | 'manual' | 'ai-generated'
 
 /** 元素类型：人物 / 地点 / 物品 / 规则 / 母题 / 其他 */
 export type ElementKind = 'person' | 'place' | 'object' | 'rule' | 'motif' | 'other'
@@ -71,14 +71,16 @@ export const STORY_SOURCE_LABEL: Record<StorySourceType, string> = {
   'import-txt': '导入 TXT',
   'import-md': '导入 Markdown',
   manual: '手工录入',
+  'ai-generated': 'AI 创作',
 }
 
-/** 档案馆筛选项：all + 三种来源 */
+/** 档案馆筛选项：all + 各种来源 */
 export const SOURCE_OPTIONS: (StorySourceType | 'all')[] = [
   'all',
   'import-txt',
   'import-md',
   'manual',
+  'ai-generated',
 ]
 
 export const SOURCE_TAB_LABEL: Record<StorySourceType | 'all', string> = {
@@ -86,6 +88,7 @@ export const SOURCE_TAB_LABEL: Record<StorySourceType | 'all', string> = {
   'import-txt': 'TXT',
   'import-md': 'Markdown',
   manual: '手工录入',
+  'ai-generated': 'AI 创作',
 }
 
 export const ELEMENT_KIND_LABEL: Record<ElementKind, string> = {

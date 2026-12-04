@@ -5,7 +5,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-SourceType = Literal["import-txt", "import-md", "manual"]
+SourceType = Literal["import-txt", "import-md", "manual", "ai-generated"]
 ElementKind = Literal["person", "place", "object", "rule", "motif", "other"]
 RelationType = Literal[
     "derived",
@@ -62,6 +62,8 @@ class StoryOut(BaseModel):
     source_name: str | None
     ai_generated: bool
     ai_model: str | None
+    parent_story_id: str | None = None
+    generation_id: str | None = None
     created_at: datetime
     updated_at: datetime
 
@@ -77,6 +79,8 @@ class StoryOut(BaseModel):
             source_name=s.source_name,
             ai_generated=s.ai_generated,
             ai_model=s.ai_model,
+            parent_story_id=s.parent_story_id,
+            generation_id=s.generation_id,
             created_at=s.created_at,
             updated_at=s.updated_at,
         )
@@ -86,6 +90,7 @@ class ElementIn(BaseModel):
     story_id: str
     kind: ElementKind
     name: str = Field(min_length=1, max_length=300)
+    normalized_name: str = ""
     description: str = ""
     origin: Origin = "user"
 
@@ -97,6 +102,7 @@ class ElementOut(BaseModel):
     story_id: str
     kind: str
     name: str
+    normalized_name: str
     description: str
     origin: str
     created_at: datetime

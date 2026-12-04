@@ -1,8 +1,10 @@
 import { useEffect } from 'react'
 import { Link, Route, Routes } from 'react-router-dom'
 import ArchivePage from './pages/ArchivePage'
+import CreatePage from './pages/CreatePage'
 import HomePage from './pages/HomePage'
 import NotFoundPage from './pages/NotFoundPage'
+import SettingsPage from './pages/SettingsPage'
 import StoryDetailPage from './pages/StoryDetailPage'
 import { useAppStore } from './store/useAppStore'
 import { repository, isDemoMode } from './data'
@@ -41,8 +43,14 @@ function App() {
           <Link to="/archive" className="text-sm text-neutral-400 hover:text-neutral-100">
             档案馆
           </Link>
+          <Link to="/create" className="text-sm text-neutral-400 hover:text-neutral-100">
+            AI 创作
+          </Link>
           <Link to="/map" className="text-sm text-neutral-500 hover:text-neutral-300">
             探索地图
+          </Link>
+          <Link to="/settings" className="text-sm text-neutral-400 hover:text-neutral-100">
+            设置
           </Link>
           <div className="ml-auto flex items-center gap-3 text-xs text-neutral-500">
             {isDemoMode && (
@@ -60,6 +68,8 @@ function App() {
           <Route path="/" element={<HomePage />} />
           <Route path="/archive" element={<ArchivePage />} />
           <Route path="/archive/:id" element={<StoryDetailPage />} />
+          <Route path="/create" element={<CreatePage />} />
+          <Route path="/settings" element={<SettingsPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </main>

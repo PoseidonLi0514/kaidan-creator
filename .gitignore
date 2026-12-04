@@ -3,6 +3,9 @@
 .env.*
 !.env.example
 
+# ---- 后端运行时状态（非密钥，但属于本机状态，不入库） ----
+backend/ai_settings.json
+
 # ---- 数据库 ----
 *.db
 *.sqlite
