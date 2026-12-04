@@ -4,9 +4,15 @@
 
 灵感来自《里世界郊游》第十卷小樱的「怪谈创世神」。
 
+## 线上地址
+
+<https://nanamitouko0219.github.io/kaidan-creator/>
+
+由 `.github/workflows/deploy.yml` 在 push 到 `main` 时构建并发布到 GitHub Pages。线上是纯静态站，数据模式为 `demo`，怪谈存在浏览器 IndexedDB 里；要连后端得单独部署 API，再把 `VITE_DATA_MODE` 改成 `backend`、`VITE_API_BASE` 指向后端地址。
+
 ## 当前阶段
 
-**阶段 C 与 F 已完成**（C1 主体 / C2 AI 解析与生成 / C3 探索地图与关系图谱 / 数据管理页 / F 地图分级与后端坐标），
+**阶段 C、F、G 已完成**（C1 主体 / C2 AI 解析与生成 / C3 探索地图与关系图谱 / 数据管理页 / F 地图分级与后端坐标 / G 部署上线），
 阶段 C 后续两块（地图坐标落后端、地图密度分级）也已实测完成。
 
 - [x] 统一数据访问接口：`Story` / `StoryElement` / `StoryRelation`，两实现按 `VITE_DATA_MODE` 切换
@@ -26,6 +32,7 @@
       外轮廓与旧版同形；线段统一定向 + 头尾双索引拼接修掉楔形缺口（验收见 `docs/STAGE_C5_MAP_GRADED_VERIFY.md`）
 - [x] **关系图谱**：力导向布局 + 矩形碰撞松弛，可拖动/缩放，点节点看详情、点连线看关系解释
 - [x] **数据管理页**：导出 JSON（带版本号与导出时间）/ 导入（先整份校验，冲突选覆盖或跳过）/ 清空（二次确认 + 恢复提示）
+- [x] **阶段 G 部署**：GitHub Actions 构建 + Pages 发布，线上 <https://nanamitouko0219.github.io/kaidan-creator/>
 - [ ] 阶段 F：真实使用中打磨（更多怪谈量级下的边界表现、移动端取景）
 
 阶段编号说明：原规划的 D（解析）与 E（生成）已在阶段 C 第二部分完成，验收记录见 `docs/STAGE_C2_VERIFY.md`，不需要重做。实际进度用 C1 / C2 / C3 编号。
@@ -184,6 +191,8 @@ OPENAI_API_KEY=test-key .venv/Scripts/python.exe -m uvicorn main:app --port 8001
 - 阶段 C 第二部分：[docs/STAGE_C2_VERIFY.md](docs/STAGE_C2_VERIFY.md)
 - 阶段 C 第三部分：[docs/STAGE_C3_VERIFY.md](docs/STAGE_C3_VERIFY.md)
 - 数据管理页：[docs/STAGE_DATA_VERIFY.md](docs/STAGE_DATA_VERIFY.md)
+- 地图坐标落后端：[docs/STAGE_C4_MAP_BACKEND_VERIFY.md](docs/STAGE_C4_MAP_BACKEND_VERIFY.md)
+- 地图密度分级：[docs/STAGE_C5_MAP_GRADED_VERIFY.md](docs/STAGE_C5_MAP_GRADED_VERIFY.md)
 
 ## 约定
 
@@ -196,5 +205,12 @@ OPENAI_API_KEY=test-key .venv/Scripts/python.exe -m uvicorn main:app --port 8001
 
 ## 部署
 
-见 [.github/workflows/deploy.yml](.github/workflows/deploy.yml)，推送 `main` 后自动构建前端并发布到 GitHub Pages。
-线上地址预计为：`https://<username>.github.io/kaidan-creator/`
+推送 `main` 后 `.github/workflows/deploy.yml` 自动构建前端并发布到 GitHub Pages。
+
+线上地址：<https://nanamitouko0219.github.io/kaidan-creator/>
+
+仓库 Settings → Pages → Source 选 **GitHub Actions**，只需设一次。`base` 在 `frontend/vite.config.ts` 里是 `/kaidan-creator/`，与仓库名一致；换仓库名要同步改这里，否则资源 404。
+
+工作流里的 action 目前被强制跑在 Node 24 上（GitHub 已弃用 Node 20 运行时），日志会出 deprecation 警告，不影响构建。把 `checkout` / `setup-node` / `configure-pages` / `upload-pages-artifact` / `deploy-pages` 升到最新大版本就能消掉。
+
+仓库由 OAuth 登录的 token 推送时，需要 `workflow` scope 才能改 `.github/workflows/` 下的文件，否则会被拒。用 `gh auth refresh -h github.com -s workflow` 补。
