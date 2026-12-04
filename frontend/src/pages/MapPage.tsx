@@ -14,6 +14,8 @@
  * 3. 黑色是已探索，白色是未探索。
  *    白底上用黑色填充等值线围出来的区域，就是"被踩出来的那一片"；
  *    区域之外保持纸白，表示还没走到。
+ *    已探索内部按密度分档上色：越黑越是常去的核心，最浅一档也是
+ *    深灰黑，和纸白一眼可分——分级只发生在已探索内部，语义不变。
  *
  * 视图（缩放/平移）本身不落盘：它是画面状态，不是数据。
  * 复位视图永远回到同一个适配值，所以两张截图仍然重合。
@@ -24,7 +26,7 @@ import { Link } from 'react-router-dom'
 
 import ModeBanner from '../components/ModeBanner'
 import { repository, type MapPosition } from '../data'
-import { marchingSquares } from '../lib/contour'
+import { contourField } from '../lib/contour'
 import { computeDeterministicLayout, hashUnit, normalizeLayout } from '../lib/graphLayout'
 import type { Story, StoryRelation } from '../types/domain'
 
@@ -33,7 +35,15 @@ import type { Story, StoryRelation } from '../types/domain'
 const LAYOUT_SPACING = 190
 const FIELD_RADIUS = 165
 const FIELD_CELL = 11
-const FIELD_THRESHOLD = 0.33
+/*
+ * 密度场分级：三档等值线，从外到内逐档加深。
+ * 阈值在"场归一化"空间里（档位 × min(peak, 1.6) = 实际等值面），
+ * 最外档 0.33 就是旧版唯一的 FIELD_THRESHOLD，所以外轮廓（已探索/未探索
+ * 的分界）与旧版完全同形；往里 0.55 / 0.78 两档只在更密的核心出现。
+ */
+const FIELD_THRESHOLDS = [0.33, 0.55, 0.78]
+/* 每档填充色：全是黑系，最浅一档也远深于纸白，不会被读成"未探索" */
+const BAND_FILLS = ['#474747', '#242424', '#0a0a0a']
 const NODE_RADIUS = 7
 const MIN_NODE_DIST = 96
 
@@ -226,21 +236,32 @@ function drawMap(
     }
   }
 
-  /* 3. 已探索：等值线内部填黑 */
-  const contour = marchingSquares(
+  /*
+   * 3. 已探索：等值线内部按密度分级上色。
+   *
+   * 三档等值线从最外档开始叠画：外档浅、内档深，内档区域恒在外档
+   * 区域之内（同一场上更高阈值的高值区必然是低值区的子集），
+   * 叠加之后自然形成"核心最黑、边缘略浅"的层次。
+   * 所有档的路径都是真正闭合的环（见 lib/contour.ts 的定向与拼接），
+   * evenodd 填充在"外环-洞"上数学正确，旧版因断链被 closePath
+   * 直线封口切出的楔形缺口不再存在。
+   */
+  const contour = contourField(
     positions.map((p) => ({ x: p.x, y: p.y, radius: FIELD_RADIUS })),
     {
       radius: FIELD_RADIUS,
       cellSize: FIELD_CELL,
-      threshold: FIELD_THRESHOLD,
+      thresholds: FIELD_THRESHOLDS,
       smoothPasses: 2,
     },
   )
+  const outerPaths = contour.levels[0]?.paths ?? []
 
-  if (contour.paths.length > 0) {
+  contour.levels.forEach((level, li) => {
+    if (level.paths.length === 0) return
     ctx.save()
     ctx.beginPath()
-    for (const path of contour.paths) {
+    for (const path of level.paths) {
       if (path.length === 0) continue
       const first = toScreen(path[0].x, path[0].y)
       ctx.moveTo(first.x, first.y)
@@ -250,15 +271,17 @@ function drawMap(
       }
       ctx.closePath()
     }
-    ctx.fillStyle = INK
+    ctx.fillStyle = BAND_FILLS[li] ?? INK
     ctx.fill('evenodd')
 
-    // 边界线：比内部再亮一点，让轮廓看得清
-    ctx.lineWidth = 1.6
-    ctx.strokeStyle = 'rgba(10,10,10,0.55)'
-    ctx.stroke()
+    // 只有最外圈描边（已探索/未探索的分界线），档间靠颜色差本身分层
+    if (li === 0) {
+      ctx.lineWidth = 1.6
+      ctx.strokeStyle = 'rgba(10,10,10,0.55)'
+      ctx.stroke()
+    }
     ctx.restore()
-  }
+  })
 
   /* 4. 关系线：只在黑区里可见，用浅灰 */
   const relationEdges = relations.filter(
@@ -290,10 +313,10 @@ function drawMap(
   }
 
   const inside = (x: number, y: number): boolean => {
-    // 奇偶检测：点是否落在等值线围成的区域内
+    // 奇偶检测：点是否落在最外档等值线（已探索整体）围成的区域内
     const target = toScreen(x, y)
     let crossing = 0
-    for (const path of contour.paths) {
+    for (const path of outerPaths) {
       for (let i = 0; i < path.length; i += 1) {
         const a = toScreen(path[i].x, path[i].y)
         const next = path[(i + 1) % path.length]
@@ -650,7 +673,7 @@ export default function MapPage() {
           </p>
         </div>
         <p className="text-sm text-neutral-500">
-          黑的是已经走进去的地方，白的是还没走到的。边界不是画出来的装饰，是按你导入的怪谈位置算出来的等值线。
+          黑色是已经走进去的地方，白的是还没走到的；黑区里越黑越是你常去的密度核心，最浅一档也只是偶尔经过——分级只发生在已探索内部。边界不是画出来的装饰，是按你导入的怪谈位置算出来的多档等值线。
         </p>
         <ModeBanner />
       </header>
@@ -736,7 +759,15 @@ export default function MapPage() {
             <p className="text-neutral-300">图例</p>
             <div className="flex items-center gap-2">
               <span className="inline-block h-3 w-3 bg-[#0a0a0a] ring-1 ring-neutral-600" />
-              <span>黑色 = 已探索</span>
+              <span>纯黑 = 已探索（核心，反复走过）</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="inline-block h-3 w-3 bg-[#242424] ring-1 ring-neutral-700" />
+              <span>深黑 = 已探索（常去）</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="inline-block h-3 w-3 bg-[#474747] ring-1 ring-neutral-700" />
+              <span>灰黑 = 已探索（偶尔经过）</span>
             </div>
             <div className="flex items-center gap-2">
               <span className="inline-block h-3 w-3 border border-neutral-600 bg-[#e9e7e1]" />

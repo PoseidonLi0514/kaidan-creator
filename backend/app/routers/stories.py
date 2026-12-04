@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from ..db import get_db
 from ..errors import AppError
-from ..models import Story, StoryElement, StoryRelation
+from ..models import MapPosition, Story, StoryElement, StoryRelation
 from ..schemas import (
     ElementIn,
     ElementOut,
@@ -100,6 +100,8 @@ def delete_story(story_id: str, db: Session = Depends(get_db)) -> Response:
     db.query(StoryRelation).filter(
         or_(StoryRelation.from_story_id == story_id, StoryRelation.to_story_id == story_id)
     ).delete(synchronize_session=False)
+    # 地图坐标也随怪谈删除（FK 是 CASCADE，这里显式清理作为双保险）
+    db.query(MapPosition).filter(MapPosition.story_id == story_id).delete(synchronize_session=False)
     db.delete(story)
     db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)

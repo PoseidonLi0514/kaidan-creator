@@ -85,6 +85,22 @@ class StoryRelation(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
 
 
+class MapPosition(Base):
+    """探索地图坐标：每篇怪谈在世界画布上的固定位置。
+
+    story_id 既是主键也是外键（stories.id, ondelete=CASCADE）——
+    怪谈被删除时坐标行随之消失；x/y 是虚拟世界坐标，不是屏幕像素。
+    """
+
+    __tablename__ = "map_positions"
+
+    story_id: Mapped[str] = mapped_column(
+        String(64), ForeignKey("stories.id", ondelete="CASCADE"), primary_key=True
+    )
+    x: Mapped[float] = mapped_column(Float, nullable=False)
+    y: Mapped[float] = mapped_column(Float, nullable=False)
+
+
 class GenerationRun(Base):
     """一次 AI 生成的完整记录：模型、提示词版本、参数、来源、产出。
 

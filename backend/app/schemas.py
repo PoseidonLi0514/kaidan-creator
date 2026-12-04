@@ -108,6 +108,26 @@ class ElementOut(BaseModel):
     created_at: datetime
 
 
+class MapPositionIn(BaseModel):
+    story_id: str
+    x: float
+    y: float
+
+
+class MapPositionPut(BaseModel):
+    """PUT /api/map-positions 的整体覆盖写入负载。"""
+
+    positions: list[MapPositionIn] = Field(default_factory=list)
+
+
+class MapPositionOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    story_id: str
+    x: float
+    y: float
+
+
 class RelationIn(BaseModel):
     from_story_id: str
     to_story_id: str
