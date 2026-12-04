@@ -214,3 +214,13 @@ OPENAI_API_KEY=test-key .venv/Scripts/python.exe -m uvicorn main:app --port 8001
 工作流里的 action 目前被强制跑在 Node 24 上（GitHub 已弃用 Node 20 运行时），日志会出 deprecation 警告，不影响构建。把 `checkout` / `setup-node` / `configure-pages` / `upload-pages-artifact` / `deploy-pages` 升到最新大版本就能消掉。
 
 仓库由 OAuth 登录的 token 推送时，需要 `workflow` scope 才能改 `.github/workflows/` 下的文件，否则会被拒。用 `gh auth refresh -h github.com -s workflow` 补。
+
+### 后端部署
+
+前端 Pages 只托管静态文件，真正的 API 要单独部署。完整方案见 **[docs/DEPLOY_BACKEND.md](docs/DEPLOY_BACKEND.md)**：
+
+- **Docker + Compose**（推荐）：`backend/Dockerfile` + `backend/docker-compose.yml`，数据落 `kaidan-data` 卷
+- **systemd + nginx**：没有 Docker 时的替代方案，反代配置在 [docs/deploy/nginx-kaidan-api.conf](docs/deploy/nginx-kaidan-api.conf)
+- 环境变量模板：`backend/.env.example`（本地 `cp .env.example .env` 就能跑）
+- 数据库备份/恢复：`python backend/tools/backup_db.py`（在线快照，不用停服务；**别直接 `cp kaidan.db`**）
+- 上线自检清单、CORS 怎么配、密钥怎么给、线上前端怎么切后端模式 —— 都在那份文档里

@@ -133,6 +133,9 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   try {
     res = await fetch(apiUrl(path), {
       ...init,
+      // GET 默认会走浏览器 HTTP 缓存：后端改完数据后首次打开页面仍读到旧列表。
+      // 放在 ...init 之后，保证调用方无法无意中把缓存策略改回去。
+      cache: 'no-store',
       headers: {
         'Content-Type': 'application/json',
         ...(init.headers ?? {}),

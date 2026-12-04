@@ -54,3 +54,8 @@ tmp/
 # ---- 浏览器测试 profile 与本地备份导出（不入库） ----
 .acceptance-profile/
 kaidan-backup-*.json
+
+# ---- 后端数据库快照（含真实数据，绝不入库；*.db 已覆盖单文件，这里连目录一起挡） ----
+backend/backups/
+backups/
+*-before-restore-*.db

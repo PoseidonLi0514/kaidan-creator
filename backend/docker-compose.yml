@@ -1,0 +1,70 @@
+# Kaidan Creator 后端 / Docker Compose
+#
+# 在 backend/ 下执行：
+#   docker compose up -d --build        # 构建并启动
+#   docker compose ps                   # 看状态（healthy 才算起来了）
+#   docker compose logs -f api          # 跟日志
+#   docker compose down                 # 停止（数据卷保留）
+#
+# 变量来源：同目录的 .env（cp .env.example .env 后改值）。
+# compose 会把 .env 用于下面的 ${VAR} 插值，并把 environment 里的项注入容器。
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: kaidan-backend:local
+    container_name: kaidan-api
+    restart: unless-stopped
+
+    # 只绑到宿主机回环：公网入口一律走 nginx 反代，别把 8000 直接暴露出去。
+    # 若确实要直连，改成 "0.0.0.0:8000:8000" 并自己配好防火墙。
+    ports:
+      - "127.0.0.1:8000:8000"
+
+    environment:
+      # 容器内固定 0.0.0.0；.env 里的 HOST 只对裸机启动生效，这里显式覆盖。
+      HOST: "0.0.0.0"
+      PORT: "8000"
+      LOG_LEVEL: "${LOG_LEVEL:-info}"
+      DEBUG: "false"
+      # 四个斜杠 = 容器内绝对路径 /data/kaidan.db
+      DATABASE_URL: "sqlite:////data/kaidan.db"
+      DATABASE_PATH: "/data/kaidan.db"
+      AI_SETTINGS_PATH: "/data/ai_settings.json"
+      # 线上必须填前端真实地址，逗号分隔；留空则跨域请求全被拒。
+      CORS_ORIGINS: "${CORS_ORIGINS:-}"
+      # 密钥只在这里注入，不进镜像、不进仓库。留空 = AI 接口 503，服务照常跑。
+      OPENAI_API_KEY: "${OPENAI_API_KEY:-}"
+      OPENAI_BASE_URL: "${OPENAI_BASE_URL:-https://api.openai.com/v1}"
+      OPENAI_MODEL: "${OPENAI_MODEL:-gpt-4o-mini}"
+
+    volumes:
+      # 具名卷：库文件与 ai_settings.json 都落在这里，重建容器不丢
+      - kaidan-data:/data
+
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - |
+          import json, urllib.request, sys
+          r = urllib.request.urlopen("http://127.0.0.1:8000/api/health", timeout=4)
+          body = json.load(r)
+          sys.exit(0 if r.status == 200 and body.get("database", {}).get("ok") else 1)
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+    # 日志轮转：SQLite + 单进程场景日志不大，留个上限防止把磁盘写满
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  kaidan-data:
+    name: kaidan-data

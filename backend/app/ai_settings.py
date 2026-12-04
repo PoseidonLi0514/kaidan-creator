@@ -5,6 +5,7 @@
 """
 
 import json
+import os
 from pathlib import Path
 from threading import RLock
 
@@ -12,7 +13,11 @@ from pydantic import BaseModel, Field
 
 from .config import settings as env_settings
 
-STORE_PATH = Path(__file__).resolve().parent.parent / "ai_settings.json"
+# 默认为 backend/ai_settings.json，与历史行为一致。
+# 容器部署时用 AI_SETTINGS_PATH 指到数据卷，否则重建容器这份设置就没了。
+STORE_PATH = Path(
+    os.environ.get("AI_SETTINGS_PATH") or Path(__file__).resolve().parent.parent / "ai_settings.json"
+).expanduser()
 # 用可重入锁：save() 持锁时会调用 load()，普通 Lock 会自锁死
 _lock = RLock()
 
