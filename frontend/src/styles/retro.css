@@ -706,6 +706,190 @@ select.kc-field {
   }
 }
 
+/* ---------- 移动端：目录抽屉 ---------- */
+
+/* 抽屉开关与遮罩默认只在窄屏出现 */
+.kc-nav-toggle {
+  display: none;
+}
+
+.kc-nav-backdrop {
+  display: none;
+}
+
+.kc-nav-close {
+  display: none;
+}
+
+@media (max-width: 899px) {
+  .kc-nav-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 18px;
+    margin-right: 6px;
+    padding: 0;
+    background-color: var(--bg-window);
+    border: 1px solid var(--line);
+    color: var(--text-main);
+    font-family: var(--kc-font-mono);
+    font-size: 12px;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  .kc-nav {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    z-index: 40;
+    width: 15rem;
+    max-width: 84vw;
+    overflow-y: auto;
+    border-right: 1px solid var(--line);
+    border-bottom: none;
+    transform: translateX(-100%);
+    transition: transform 180ms ease-out;
+  }
+
+  .kc-nav.kc-nav-open {
+    transform: translateX(0);
+    box-shadow: 4px 0 0 0 rgba(9, 10, 9, 0.55);
+  }
+
+  .kc-nav-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 39;
+    background-color: rgba(9, 10, 9, 0.6);
+  }
+
+  .kc-nav-close {
+    display: inline-block;
+    margin-bottom: 6px;
+    padding: 1px 6px;
+    background: none;
+    border: 1px solid var(--line);
+    color: var(--text-muted);
+    font-family: var(--kc-font-mono);
+    font-size: 11px;
+    cursor: pointer;
+  }
+
+  /* 抽屉里单列排布，窄栏塞两列太挤 */
+  .kc-nav .kc-nav-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---------- 移动端：详情页全屏面板 ---------- */
+
+@media (max-width: 899px) {
+  .kc-fullscreen {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    overflow-y: auto;
+    box-shadow: none;
+  }
+}
+
+/* ---------- 终端（生成页） ---------- */
+
+/*
+ * 终端屏幕：黑底、等宽字。刻意比窗口底色更暗，
+ * 让人一眼看出"这里是输出区"，不是普通面板。
+ */
+.kc-term-screen {
+  padding: 8px 10px;
+  background-color: var(--explored);
+  border: 1px solid var(--line);
+  color: var(--text-main);
+  font-family: var(--kc-font-mono);
+  font-size: 12.5px;
+  line-height: 1.7;
+}
+
+.kc-term-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  padding-bottom: 6px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid var(--line);
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.kc-term-code {
+  color: var(--accent-green);
+}
+
+.kc-term-code-err {
+  color: var(--accent-red);
+}
+
+.kc-term-line {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* 光标：只在接收中闪 */
+.kc-term-cursor {
+  display: inline-block;
+  width: 7px;
+  height: 1em;
+  margin-left: 1px;
+  vertical-align: text-bottom;
+  background-color: var(--text-main);
+  animation: kc-caret 1s steps(1) infinite;
+}
+
+@keyframes kc-caret {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+
+/* 命令行输入 */
+.kc-term-prompt {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.kc-term-prompt-mark {
+  color: var(--accent-green);
+  flex: none;
+}
+
+/* ---------- 全站动效收敛 ---------- */
+
+/*
+ * 用户要求减少动效时，全站直接终态：
+ * 动画只播一次（iteration-count: 1），时长压到不可见，
+ * 过渡也去掉。这样任何页面在 reduce 下都是静止的最终状态。
+ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 /* ---------- 图谱节点卡片 ---------- */
 
 /*

@@ -1,0 +1,169 @@
+{
+  "dataSet": {
+    "seeded": 8,
+    "seedCommand": "cd backend && .\\.venv\\Scripts\\python.exe tools\\seed_grade_test.py 8 \"M5-素材-\" \"..\\tmp\\m5-seed-ids.txt\"",
+    "mockCommand": "cd backend && .\\.venv\\Scripts\\python.exe tools\\mock_openai.py 8765",
+    "mockNote": "本机开着系统代理(127.0.0.1:7897)，后端调本机 mock 会被代理截走报 502；需 NO_PROXY=127.0.0.1,localhost 后重启后端。",
+    "cleanupCommand": "Get-Content tmp/m5-seed-ids.txt | ForEach-Object { Invoke-RestMethod -Method Delete -Uri (\"http://127.0.0.1:8000/api/stories/\" + $_.Trim()) } ; Invoke-RestMethod -Method Delete -Uri http://127.0.0.1:8000/api/map-positions"
+  },
+  "generate": {
+    "aiParse": {
+      "ok": true,
+      "text": "解析完成：新增 3 个元素。"
+    },
+    "modes": [
+      {
+        "mode": "01 单篇衍生",
+        "status": "[200] [200] SSE 已连接 · run gen_b8125688-5344-4192-b866-e800115f3ac3 · 模型 mock-model 完成 · 227 字 · 2221 ms",
+        "lines": 15,
+        "chars": 307,
+        "saved": true,
+        "storyId": "story_bca30a5d-ff76-45fa-b108-43eee310f2d1",
+        "sourceType": "ai-generated",
+        "storiesInDb": 9,
+        "aiInDb": 1
+      },
+      {
+        "mode": "02 多篇融合",
+        "status": "[200] [200] SSE 已连接 · run gen_e2fd5081-e217-4412-82b6-da932e244c55 · 模型 mock-model 完成 · 227 字 · 2145 ms",
+        "lines": 15,
+        "chars": 307,
+        "saved": true,
+        "storyId": "story_bca30a5d-ff76-45fa-b108-43eee310f2d1",
+        "sourceType": "ai-generated",
+        "storiesInDb": 10,
+        "aiInDb": 2
+      },
+      {
+        "mode": "03 随机新故事",
+        "status": "[200] [200] SSE 已连接 · run gen_a09ce273-806b-46b5-a99e-8cfe149dd0f4 · 模型 mock-model 完成 · 227 字 · 2098 ms",
+        "lines": 15,
+        "chars": 307,
+        "saved": true,
+        "storyId": "story_bca30a5d-ff76-45fa-b108-43eee310f2d1",
+        "sourceType": "ai-generated",
+        "storiesInDb": 11,
+        "aiInDb": 3
+      },
+      {
+        "mode": "04 指定元素",
+        "status": "[200] [200] SSE 已连接 · run gen_4b86f6ce-27b2-4373-a391-0ab883afd68c · 模型 mock-model 完成 · 227 字 · 1756 ms",
+        "lines": 15,
+        "chars": 307,
+        "saved": true,
+        "storyId": "story_bca30a5d-ff76-45fa-b108-43eee310f2d1",
+        "sourceType": "ai-generated",
+        "storiesInDb": 12,
+        "aiInDb": 4
+      }
+    ],
+    "allSaved": true
+  },
+  "numbering": {
+    "listedCount": 12,
+    "dbCount": 12,
+    "dbAiCount": 4,
+    "aiRows": [
+      {
+        "code": "KC-0012",
+        "title": "你数到第十七下的时候，听见了第十八下。",
+        "ai": true
+      },
+      {
+        "code": "KC-0011",
+        "title": "你数到第十七下的时候，听见了第十八下。",
+        "ai": true
+      },
+      {
+        "code": "KC-0010",
+        "title": "你数到第十七下的时候，听见了第十八下。",
+        "ai": true
+      },
+      {
+        "code": "KC-0009",
+        "title": "你数到第十七下的时候，听见了第十八下。",
+        "ai": true
+      }
+    ]
+  },
+  "graph": {
+    "before": {
+      "nodeCount": 12,
+      "croppedCount": 0
+    },
+    "afterPan": {
+      "croppedCount": 0
+    },
+    "afterSelect": {
+      "nodeCount": 12,
+      "croppedCount": 0,
+      "selectedCode": "KC-0012"
+    },
+    "zoomInCropNote": "放大到 scale(2.4) 时 12 个节点全被裁掉；点节点后重新取景 → 被裁 0（见单独脚本 tmp/m5-graph-check.mjs）"
+  },
+  "reducedMotion": {
+    "animation": {
+      "animationName": "none",
+      "animationDuration": "1e-06s",
+      "runningAnimations": 0
+    },
+    "beforeSha": "6bbb416f74b8bed8ac206ac22acfaf5a1cad209f7e4d7df35f0466fa92fe0a88",
+    "afterSha": "6bbb416f74b8bed8ac206ac22acfaf5a1cad209f7e4d7df35f0466fa92fe0a88",
+    "identical": true
+  },
+  "mobile": {
+    "drawer": {
+      "closed": {
+        "open": false,
+        "right": 0,
+        "left": -240,
+        "visible": false
+      },
+      "open": {
+        "open": true,
+        "left": 0,
+        "right": 240,
+        "backdrop": true
+      },
+      "closedAgain": {
+        "open": false,
+        "right": 0,
+        "backdrop": false
+      }
+    },
+    "pinch": {
+      "before": "坐标指纹 8839fed6 | 坐标 12 | 缩放 0.16× | 刷新前后应当完全一致",
+      "after": "坐标指纹 8839fed6 | 坐标 12 | 缩放 0.53× | 刷新前后应当完全一致",
+      "changed": true
+    },
+    "detailFullscreen": {
+      "name": "移动端详情全屏面板",
+      "position": "fixed",
+      "top": 0,
+      "left": 0,
+      "width": 390,
+      "height": 844,
+      "innerWidth": 390,
+      "innerHeight": 844
+    }
+  },
+  "demoMode": {
+    "note": "demo 构建下 /create 显示 [503] 未连接后端，开始生成按钮禁用，点击无输出",
+    "file": "docs/screenshots/m5-create-demo-1280x900.png"
+  },
+  "screenshots": [
+    "docs/screenshots/m5-generate-single.png",
+    "docs/screenshots/m5-generate-fusion.png",
+    "docs/screenshots/m5-generate-random.png",
+    "docs/screenshots/m5-generate-element.png",
+    "docs/screenshots/m5-archive-with-ai.png",
+    "docs/screenshots/m5-graph-selected.png",
+    "docs/screenshots/m5-map-reduced-before.png",
+    "docs/screenshots/m5-map-reduced-after.png",
+    "docs/screenshots/m5-map-pinch.png",
+    "docs/screenshots/m5-drawer-open.png",
+    "docs/screenshots/m5-drawer-closed.png",
+    "docs/screenshots/m5-detail-fullscreen.png",
+    "docs/screenshots/m5-create-demo-1280x900.png"
+  ]
+}

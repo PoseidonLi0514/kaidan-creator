@@ -1,5 +1,5 @@
-import { Suspense, lazy, useEffect } from 'react'
-import { Route, Routes } from 'react-router-dom'
+import { Suspense, lazy, useEffect, useState } from 'react'
+import { Route, Routes, useLocation } from 'react-router-dom'
 import SiteHeader from './components/retro/SiteHeader'
 import SideNavigation from './components/retro/SideNavigation'
 import StatusBar from './components/retro/StatusBar'
@@ -20,6 +20,13 @@ const GraphPage = lazy(() => import('./pages/GraphPage'))
 
 function App() {
   const setBackendStatus = useAppStore((s) => s.setBackendStatus)
+  const location = useLocation()
+
+  /* 窄屏下目录是抽屉：换页自动收回，别让抽屉盖住新页面 */
+  const [navOpen, setNavOpen] = useState(false)
+  useEffect(() => {
+    setNavOpen(false)
+  }, [location.pathname])
 
   useEffect(() => {
     // 探活失败不算错误：演示模式与 GitHub Pages 上没有后端，属预期状态。
@@ -37,10 +44,10 @@ function App() {
 
   return (
     <div className="kc-shell">
-      <SiteHeader />
+      <SiteHeader onToggleNav={() => setNavOpen((prev) => !prev)} />
 
       <div className="kc-shell-body">
-        <SideNavigation />
+        <SideNavigation open={navOpen} onClose={() => setNavOpen(false)} />
 
         <main className="kc-content">
           <Routes>

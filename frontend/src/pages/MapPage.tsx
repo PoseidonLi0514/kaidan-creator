@@ -570,6 +570,16 @@ export default function MapPage() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const roRef = useRef<ResizeObserver | null>(null)
   const dragRef = useRef<{ x: number; y: number; base: View; moved: boolean } | null>(null)
+  /* 当前按在画布上的手指（指针 id → 位置），两指即进入捏合 */
+  const pointers = useRef(new Map<number, { x: number; y: number }>())
+  /* 捏合手势的起始状态 */
+  const pinch = useRef<{
+    dist: number
+    scale: number
+    worldX: number
+    worldY: number
+    mid: { x: number; y: number }
+  } | null>(null)
 
   /* 载入 + 补齐坐标。effect 里不写同步 setState，全部在 promise 回调里落定。 */
   useEffect(() => {
@@ -663,12 +673,65 @@ export default function MapPage() {
     [layoutKey],
   )
 
-  /* 拖动平移 */
+  /*
+    拖动平移 + 双指缩放。
+
+    两根手指同时按在画布上时进入捏合手势：以两指中点为锚，
+    按两指间距的变化比缩放画布，中点下的那一点始终不动。
+    一根手指时是平移；抬手后如果没移动过，算点击（选节点）。
+  */
   const onPointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    dragRef.current = { x: e.clientX, y: e.clientY, base: view, moved: false }
     e.currentTarget.setPointerCapture(e.pointerId)
+    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
+    if (pointers.current.size === 2) {
+      // 进入捏合：记下起始间距、起始视图、两指中点
+      dragRef.current = null
+      const [a, b] = [...pointers.current.values()]
+      const dist = Math.hypot(a.x - b.x, a.y - b.y)
+      const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }
+      const rect = e.currentTarget.getBoundingClientRect()
+      const mx = mid.x - rect.left
+      const my = mid.y - rect.top
+      pinch.current = {
+        dist,
+        scale: view.scale,
+        // 中点下的世界坐标：缩放时它要留在原地
+        worldX: (mx - view.tx) / view.scale,
+        worldY: (my - view.ty) / view.scale,
+        mid: { x: mx, y: my },
+      }
+      return
+    }
+    dragRef.current = { x: e.clientX, y: e.clientY, base: view, moved: false }
   }
+
   const onPointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const tracked = pointers.current.get(e.pointerId)
+    if (tracked) {
+      tracked.x = e.clientX
+      tracked.y = e.clientY
+    }
+
+    // 双指：捏合缩放
+    if (pointers.current.size === 2 && pinch.current) {
+      const [a, b] = [...pointers.current.values()]
+      const dist = Math.hypot(a.x - b.x, a.y - b.y)
+      if (pinch.current.dist > 0 && dist > 0) {
+        const rect = e.currentTarget.getBoundingClientRect()
+        const mid = {
+          x: (a.x + b.x) / 2 - rect.left,
+          y: (a.y + b.y) / 2 - rect.top,
+        }
+        const scale = Math.min(Math.max(pinch.current.scale * (dist / pinch.current.dist), 0.08), 6)
+        updateView({
+          scale,
+          tx: mid.x - pinch.current.worldX * scale,
+          ty: mid.y - pinch.current.worldY * scale,
+        })
+      }
+      return
+    }
+
     const d = dragRef.current
     if (!d) return
     // 超过 3px 才算拖动；没超过的算点击（选节点）
@@ -679,9 +742,12 @@ export default function MapPage() {
       ty: d.base.ty + (e.clientY - d.y),
     })
   }
+
   const onPointerUp = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const d = dragRef.current
     dragRef.current = null
+    pointers.current.delete(e.pointerId)
+    if (pointers.current.size < 2) pinch.current = null
     if (e.currentTarget.hasPointerCapture(e.pointerId)) {
       e.currentTarget.releasePointerCapture(e.pointerId)
     }

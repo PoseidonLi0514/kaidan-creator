@@ -692,6 +692,26 @@ async function runOneRoute(page, opts, route, vp) {
   }
 }
 
+/**
+ * 等画布画完再截图。
+ *
+ * 地图是 Canvas 绘制的，首帧在 requestAnimationFrame 里，DOM 稳定不代表画布已经画好。
+ * 之前出现过一次「首次截图比刷新后小 5KB」，就是拍到了画布首帧之前的状态，
+ * 属于抓帧时机问题，不是渲染不确定。这里连续抓两帧，直到两帧字节相同再返回。
+ * 若 3 秒内始终不稳定，返回最后一帧，让比对自然失败，不掩盖真问题。
+ */
+async function settleCanvas(page, timeoutMs = 3000) {
+  const deadline = Date.now() + timeoutMs
+  let prev = null
+  while (Date.now() < deadline) {
+    const shot = await page.screenshot()
+    if (prev && shot.length === prev.length && shot.equals(prev)) return shot
+    prev = shot
+    await new Promise((r) => setTimeout(r, 120))
+  }
+  return prev
+}
+
 async function checkMapRefresh(page, opts, vp) {
   const url = routeUrl(opts.base, MAP_ROUTE)
   const slug = routeSlug(MAP_ROUTE)
@@ -704,13 +724,13 @@ async function checkMapRefresh(page, opts, vp) {
   await page.setReducedMotion(true)
   await page.navigate(url, opts.timeoutMs)
   await page.waitDomStable(opts.timeoutMs)
-  const before = await page.screenshot()
+  const before = await settleCanvas(page)
   writeFileSafe(firstPath, before)
   const beforeProbe = await page.probe()
 
   await page.reload(opts.timeoutMs)
   await page.waitDomStable(opts.timeoutMs)
-  const after = await page.screenshot()
+  const after = await settleCanvas(page)
   writeFileSafe(secondPath, after)
   const afterProbe = await page.probe()
   await page.setReducedMotion(false)

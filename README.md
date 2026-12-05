@@ -10,10 +10,16 @@
 
 由 `.github/workflows/deploy.yml` 在 push 到 `main` 时构建并发布到 GitHub Pages。线上是纯静态站，数据模式为 `demo`，怪谈存在浏览器 IndexedDB 里；要连后端得单独部署 API，再把 `VITE_DATA_MODE` 改成 `backend`、`VITE_API_BASE` 指向后端地址。
 
+## 界面
+
+基于 React95 v10 的暗色档案站：顶部站名栏、左侧目录、内容区窗口化、底部状态栏，地图是视觉主体。移动端目录改抽屉，详情改全屏面板。
+
+样式层顺序、组件边界、编号规则、动效与确定性要求都写在 [docs/UI_ARCHITECTURE.md](docs/UI_ARCHITECTURE.md)。改界面之前先读那份，顺序弄错整站按钮和输入框会失去底色与边框。
+
 ## 当前阶段
 
-**阶段 C、F、G 已完成**（C1 主体 / C2 AI 解析与生成 / C3 探索地图与关系图谱 / 数据管理页 / F 地图分级与后端坐标 / G 部署上线），
-阶段 C 后续两块（地图坐标落后端、地图密度分级）也已实测完成。
+**阶段 C、F、G、H 与界面改造已完成**（C1 主体 / C2 AI 解析与生成 / C3 探索地图与关系图谱 / 数据管理页 / F 地图分级与后端坐标 / G 部署上线 / H 后端部署准备 / UI 六批改造），
+地图坐标落后端、密度场分级、接口鉴权、五页窗口化、生成终端与移动端都已实测。
 
 - [x] 统一数据访问接口：`Story` / `StoryElement` / `StoryRelation`，两实现按 `VITE_DATA_MODE` 切换
 - [x] 怪谈档案馆：列表、搜索、按来源筛选（含「AI 创作」）、导入 TXT 与 Markdown

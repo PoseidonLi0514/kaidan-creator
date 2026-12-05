@@ -60,6 +60,12 @@ const LABEL_BG = '#111311'
 */
 const MIN_READABLE_ZOOM = 0.72
 
+/*
+  选中后重新取景时允许的缩放下限。
+  比可读下限低：宁可字小一点，也要把整张图放回画面里，不裁掉边缘节点。
+*/
+const MIN_VISIBLE_ZOOM = 0.3
+
 const NODE_W = 208
 /*
  * 节点高度由内容撑开（单行/双行标题、有没有 AI 行都不一样），
@@ -257,44 +263,78 @@ function GraphInner() {
     而且不报错。这里改用布局坐标 + 节点在 DOM 里的真实尺寸算包围盒，
     再按"不低到看不清、不超过原尺寸、永远居中"三条规则算出唯一视口。
     同样是纯函数式的确定结果：同样的节点集合与画布尺寸 → 同样的视口。
+
+    minZoom 是取景的缩放下限。选中节点后要"全图可见"时用更低的 MIN_VISIBLE_ZOOM：
+    宁可字小一点也不把边缘节点裁掉。
+  */
+  const fitToScreen = useCallback(
+    (minZoom: number) => {
+      if (!instance) return
+      if (shellSize.w < 80 || shellSize.h < 80) return
+      if (nodes.length === 0) return
+
+      const shell = shellRef.current
+      if (!shell) return
+      const els = Array.from(shell.querySelectorAll<HTMLElement>('.react-flow__node'))
+      if (els.length === 0) return
+
+      let minX = Number.POSITIVE_INFINITY
+      let minY = Number.POSITIVE_INFINITY
+      let maxX = Number.NEGATIVE_INFINITY
+      let maxY = Number.NEGATIVE_INFINITY
+      for (const el of els) {
+        const node = instance.getNode(el.getAttribute('data-id') ?? '')
+        if (!node) continue
+        const w = el.offsetWidth || NODE_W
+        const h = el.offsetHeight || 60
+        minX = Math.min(minX, node.position.x)
+        minY = Math.min(minY, node.position.y)
+        maxX = Math.max(maxX, node.position.x + w)
+        maxY = Math.max(maxY, node.position.y + h)
+      }
+      if (!Number.isFinite(minX)) return
+
+      const bw = Math.max(maxX - minX, 1)
+      const bh = Math.max(maxY - minY, 1)
+      const inset = 16
+      const fitScale = Math.min((shellSize.w - inset * 2) / bw, (shellSize.h - inset * 2) / bh)
+      const zoom = Math.round(Math.min(Math.max(fitScale, minZoom), 1.1) * 1000) / 1000
+      instance.setViewport({
+        x: (shellSize.w - bw * zoom) / 2 - minX * zoom,
+        y: (shellSize.h - bh * zoom) / 2 - minY * zoom,
+        zoom,
+      })
+    },
+    [instance, shellSize, nodes.length],
+  )
+
+  useEffect(() => {
+    fitToScreen(MIN_READABLE_ZOOM)
+  }, [fitToScreen])
+
+  /*
+    选中后保证全图可见。
+    用户可能已经把画面拖到别处、或者放大过，这时边缘节点会被裁在画布外。
+    选中时检查一遍：有节点被裁掉就重新取景（允许把缩放降到 MIN_VISIBLE_ZOOM）。
+    全部都在画面里时不动用户的视角。
   */
   useEffect(() => {
-    if (!instance) return
-    if (shellSize.w < 80 || shellSize.h < 80) return
-    if (nodes.length === 0) return
-
+    if (!selectedNode && !selectedEdge) return
     const shell = shellRef.current
     if (!shell) return
+    const shellRect = shell.getBoundingClientRect()
     const els = Array.from(shell.querySelectorAll<HTMLElement>('.react-flow__node'))
-    if (els.length === 0) return
-
-    let minX = Number.POSITIVE_INFINITY
-    let minY = Number.POSITIVE_INFINITY
-    let maxX = Number.NEGATIVE_INFINITY
-    let maxY = Number.NEGATIVE_INFINITY
-    for (const el of els) {
-      const node = instance.getNode(el.getAttribute('data-id') ?? '')
-      if (!node) continue
-      const w = el.offsetWidth || NODE_W
-      const h = el.offsetHeight || 60
-      minX = Math.min(minX, node.position.x)
-      minY = Math.min(minY, node.position.y)
-      maxX = Math.max(maxX, node.position.x + w)
-      maxY = Math.max(maxY, node.position.y + h)
-    }
-    if (!Number.isFinite(minX)) return
-
-    const bw = Math.max(maxX - minX, 1)
-    const bh = Math.max(maxY - minY, 1)
-    const inset = 16
-    const fitScale = Math.min((shellSize.w - inset * 2) / bw, (shellSize.h - inset * 2) / bh)
-    const zoom = Math.round(Math.min(Math.max(fitScale, MIN_READABLE_ZOOM), 1.1) * 1000) / 1000
-    instance.setViewport({
-      x: (shellSize.w - bw * zoom) / 2 - minX * zoom,
-      y: (shellSize.h - bh * zoom) / 2 - minY * zoom,
-      zoom,
+    const cropped = els.some((el) => {
+      const r = el.getBoundingClientRect()
+      return (
+        r.left < shellRect.left - 1 ||
+        r.right > shellRect.right + 1 ||
+        r.top < shellRect.top - 1 ||
+        r.bottom > shellRect.bottom + 1
+      )
     })
-  }, [instance, shellSize, nodes.length])
+    if (cropped) fitToScreen(MIN_VISIBLE_ZOOM)
+  }, [selectedNode, selectedEdge, fitToScreen])
 
   /* 邻接高亮：选中节点 → 与它相连的边和对端节点保持亮度，其余压暗 */
   const adjacency = useMemo(() => {

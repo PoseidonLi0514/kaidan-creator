@@ -157,7 +157,10 @@ export default function StoryDetailPage() {
 
   return (
     <div className="kc-index">
-      <RetroWindow title={`${codes.get(current.id) ?? current.id} · ${current.title}`}>
+      <RetroWindow
+        title={`${codes.get(current.id) ?? current.id} · ${current.title}`}
+        className="kc-fullscreen"
+      >
         <nav className="kc-stat-note">
           <Link to="/archive" className="kc-link">
             ← 返回档案馆
