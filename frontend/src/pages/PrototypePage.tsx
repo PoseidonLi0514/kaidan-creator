@@ -1,8 +1,7 @@
 import { useState, type FormEvent } from 'react'
-import './prototype-layers.css'
-import '@react95/core/themes/win95.css'
 import './prototype.css'
 import { Button, Frame, Input, List, ProgressBar, TextArea, TitleBar } from '@react95/core'
+import TitleBarControls from '../components/retro/TitleBarControls'
 
 /*
  * M1 原型页：只验证 React95 v10 的窗口/列表/输入组件能否套上第二节的暗色 token。
@@ -11,9 +10,14 @@ import { Button, Frame, Input, List, ProgressBar, TextArea, TitleBar } from '@re
  * 组件取舍：
  * - 只用 @react95/core 的 v10 导出，且避开 TaskBar / Tree / Alert / Video
  *   （这四个是本批禁用项，也正是 core 里唯一会 import @react95/icons 的四个模块）。
- * - 标题栏控制按钮用 TitleBar.Option + 文本字形，不用 TitleBar.Close/Minimize/Maximize：
- *   后者渲染的是包内固定颜色的 SVG data URI，在暗色标题栏上会变成黑字。
+ * - 标题栏控制按钮走全站共用的 TitleBarControls（TitleBar.Option + 文字字形，
+ *   18×18 凹凸方块），不用 TitleBar.Close/Minimize/Maximize：
+ *   后者渲染的是包内固定颜色的 SVG data URI，在暗色标题栏上会变成黑块。
  * - 不使用 @react95/icons 的任何位图（微软图像不在 React95 的 MIT 覆盖范围内）。
+ *
+ * M2 起本页不再自己引入 win95.css 与 token：layer 顺序、主题覆盖、等宽字体栈
+ * 都由 main.tsx 里的 layers.css → index.css → win95.css → retro.css 统一提供。
+ * 本文件只剩原型页自己的布局类。
  */
 
 type NavItem = { id: string; label: string; path: string }
@@ -58,18 +62,8 @@ export default function PrototypePage() {
   return (
     <div className="kc-proto">
       <Frame className="kc-proto-window">
-        <TitleBar title="KAIDAN-CREATOR / PROTOTYPE" active className="kc-proto-titlebar">
-          <TitleBar.OptionsBox>
-            <TitleBar.Option className="kc-proto-ctl" aria-label="最小化">
-              _
-            </TitleBar.Option>
-            <TitleBar.Option className="kc-proto-ctl" aria-label="最大化">
-              □
-            </TitleBar.Option>
-            <TitleBar.Option className="kc-proto-ctl" aria-label="关闭">
-              ×
-            </TitleBar.Option>
-          </TitleBar.OptionsBox>
+        <TitleBar title="KAIDAN-CREATOR / PROTOTYPE" active className="kc-titlebar">
+          <TitleBarControls />
         </TitleBar>
 
         <div className="kc-proto-body">

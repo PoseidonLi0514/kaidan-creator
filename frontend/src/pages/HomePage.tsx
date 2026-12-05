@@ -1,71 +1,175 @@
-import { useEffect } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import ModeBanner from '../components/ModeBanner'
+import RetroButton from '../components/retro/RetroButton'
+import RetroInput from '../components/retro/RetroInput'
+import RetroWindow from '../components/retro/RetroWindow'
+import { repository } from '../data'
 import { useAppStore } from '../store/useAppStore'
-import { isDemoMode } from '../data'
+import { STORY_SOURCE_LABEL } from '../types/domain'
 
+const RECENT_LIMIT = 5
+
+function pad(n: number): string {
+  return String(n).padStart(2, '0')
+}
+
+function formatDateTime(iso: string): string {
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return iso
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
+
+function formatClock(d: Date): string {
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`
+}
+
+/**
+ * 首页：档案索引页。
+ *
+ * 只读：收录数来自 store 的 loadStories()，探索区数来自数据层已写入的地图坐标，
+ * 不在这里生成坐标（那是 /map 的 ensurePositions 的事），也不写任何数据。
+ */
 export default function HomePage() {
+  const navigate = useNavigate()
   const stories = useAppStore((s) => s.stories)
+  const loading = useAppStore((s) => s.loading)
+  const error = useAppStore((s) => s.error)
+  const filter = useAppStore((s) => s.filter)
   const loadStories = useAppStore((s) => s.loadStories)
+  const setFilter = useAppStore((s) => s.setFilter)
+
+  const [query, setQuery] = useState('')
+  const [positionCount, setPositionCount] = useState<number | null>(null)
+  const [positionError, setPositionError] = useState(false)
+
+  /*
+   * 系统时间只取一次，不做定时器：硬约束第 2 条要求同一份数据、同一视口
+   * 刷新前后截图逐字节一致，一个跳动的时钟会直接打破它。
+   */
+  const [loadedAt] = useState(() => new Date())
 
   useEffect(() => {
     void loadStories()
   }, [loadStories])
 
-  const count = stories.length
+  /* 探索区数：数据层里已经落过坐标的怪谈数。只读，不补算。 */
+  useEffect(() => {
+    let alive = true
+    void (async () => {
+      try {
+        const positions = await repository.listMapPositions()
+        if (!alive) return
+        const ids = new Set(stories.map((s) => s.id))
+        setPositionCount(positions.filter((p) => ids.has(p.storyId)).length)
+        setPositionError(false)
+      } catch {
+        if (!alive) return
+        setPositionCount(null)
+        setPositionError(true)
+      }
+    })()
+    return () => {
+      alive = false
+    }
+  }, [stories])
+
+  /* 档案编号：按入库时间升序的序号，纯展示用，不是数据层字段 */
+  const seqById = useMemo(() => {
+    const sorted = [...stories].sort((a, b) => {
+      if (a.createdAt !== b.createdAt) return a.createdAt < b.createdAt ? -1 : 1
+      return a.id < b.id ? -1 : 1
+    })
+    const map = new Map<string, string>()
+    sorted.forEach((s, i) => map.set(s.id, `KC-${String(i + 1).padStart(4, '0')}`))
+    return map
+  }, [stories])
+
+  const recent = useMemo(
+    () =>
+      [...stories]
+        .sort((a, b) => {
+          if (a.createdAt !== b.createdAt) return a.createdAt < b.createdAt ? 1 : -1
+          return a.id < b.id ? 1 : -1
+        })
+        .slice(0, RECENT_LIMIT),
+    [stories],
+  )
+
+  const filterActive = Boolean(filter.query) || (filter.sourceType ?? 'all') !== 'all'
+
+  function handleSearch(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setFilter({ query: query.trim() })
+    navigate('/archive')
+  }
 
   return (
-    <section className="space-y-10">
-      <div className="space-y-5">
-        <h1 className="text-3xl font-semibold text-neutral-50">怪谈创世神</h1>
-        <p className="max-w-2xl leading-relaxed text-neutral-400">
-          导入、解析、组合怪谈，用 AI 生成新的怪谈，并在黑白探索地图上观察它们之间的关系。
-        </p>
-        <ModeBanner />
-      </div>
+    <div className="kc-index">
+      <RetroWindow title="档案索引 / ARCHIVE INDEX">
+        <div className="kc-index-stats">
+          <div className="kc-stat">
+            <p className="kc-stat-label">收录数 / RECORDS</p>
+            <p className="kc-stat-value">{stories.length}</p>
+            <p className="kc-stat-note">
+              {filterActive ? '当前带筛选条件，计数为筛选结果' : '则怪谈已入库'}
+            </p>
+          </div>
 
-      <div className="grid gap-3 sm:grid-cols-3">
-        <Link
-          to="/archive"
-          className="group border border-neutral-800 px-5 py-4 transition hover:border-neutral-600"
-        >
-          <p className="text-xs tracking-wider text-neutral-500 uppercase">档案馆</p>
-          <p className="mt-2 text-2xl text-neutral-100">{count}</p>
-          <p className="mt-1 text-[11px] text-neutral-600">则怪谈已入库</p>
-        </Link>
-        <Link
-          to="/map"
-          className="group border border-neutral-800 px-5 py-4 transition hover:border-neutral-600"
-        >
-          <p className="text-xs tracking-wider text-neutral-500 uppercase">探索地图</p>
-          <p className="mt-2 text-2xl text-neutral-100">{count}</p>
-          <p className="mt-1 text-[11px] text-neutral-600">个坐标已铺在黑白地图上</p>
-        </Link>
-        <Link
-          to="/graph"
-          className="group border border-neutral-800 px-5 py-4 transition hover:border-neutral-600"
-        >
-          <p className="text-xs tracking-wider text-neutral-500 uppercase">关系图谱</p>
-          <p className="mt-2 text-2xl text-neutral-100">{count}</p>
-          <p className="mt-1 text-[11px] text-neutral-600">个节点可连成故事网</p>
-        </Link>
-      </div>
+          <div className="kc-stat">
+            <p className="kc-stat-label">探索区数 / EXPLORED</p>
+            <p className="kc-stat-value">{positionCount === null ? '—' : positionCount}</p>
+            <p className="kc-stat-note">
+              {positionError
+                ? '坐标读取失败'
+                : positionCount === 0
+                  ? '还没有坐标，进探索地图后生成'
+                  : '已落坐标的怪谈'}
+            </p>
+          </div>
 
-      <div className="space-y-3 border-t border-neutral-900 pt-6 text-sm leading-relaxed text-neutral-500">
-        <p className="text-neutral-300">当前进度</p>
-        <ul className="list-inside list-disc space-y-1 text-xs">
-          <li>统一数据访问接口 + 两个实现（IndexedDB 演示 / REST 后端），按 VITE_DATA_MODE 切换</li>
-          <li>档案馆：列表、搜索、按来源筛选、导入 TXT 与 Markdown</li>
-          <li>详情页：原文、元素、来源、关系</li>
-          <li>探索地图：确定性布局 + Marching Squares 有机边界，坐标存进数据层，刷新不变</li>
-          <li>关系图谱：力导向布局，可拖动缩放，点节点看详情、点连线看关系</li>
-          <li className={isDemoMode ? 'text-amber-400/80' : ''}>
-            {isDemoMode
-              ? '演示模式：没有 AI 解析与生成，元素和关系需手动填写'
-              : '后端模式：AI 解析与生成接在 /api/stories/{id}/analyze 与 /api/generate'}
-          </li>
-        </ul>
-      </div>
-    </section>
+          <div className="kc-stat">
+            <p className="kc-stat-label">系统时间 / CLOCK</p>
+            <p className="kc-stat-value">{formatClock(loadedAt)}</p>
+            <p className="kc-stat-note">本次载入时刻，静态不跳动</p>
+          </div>
+        </div>
+
+        <form className="kc-search-form" onSubmit={handleSearch}>
+          <RetroInput
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="检索标题、正文、标签"
+            aria-label="检索档案"
+          />
+          <RetroButton type="submit">检索</RetroButton>
+        </form>
+      </RetroWindow>
+
+      <RetroWindow title="最近记录 / RECENT">
+        {error && <p className="kc-empty">读取失败：{error}</p>}
+        {!error && loading && stories.length === 0 && <p className="kc-empty">读取中…</p>}
+        {!error && !loading && recent.length === 0 && (
+          <p className="kc-empty">档案还是空的。去 ARCHIVE 导入一篇 .txt 或 .md。</p>
+        )}
+        {recent.length > 0 && (
+          <ul className="kc-recent-list">
+            {recent.map((story) => (
+              <li key={story.id} className="kc-recent-item">
+                <span className="kc-recent-no">{seqById.get(story.id)}</span>
+                <Link to={`/archive/${story.id}`} className="kc-recent-link">
+                  {story.title}
+                </Link>
+                <span className="kc-recent-meta">
+                  {STORY_SOURCE_LABEL[story.sourceType]} · {formatDateTime(story.createdAt)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </RetroWindow>
+
+      <ModeBanner />
+    </div>
   )
 }

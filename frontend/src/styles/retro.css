@@ -1,0 +1,456 @@
+/*
+ * 全局复古壳样式：色彩 token、React95 主题覆盖、壳与基础组件类。
+ *
+ * 引入顺序（main.tsx）：layers.css → index.css → win95.css → retro.css。
+ * 本文件刻意写成「无 layer」的普通规则：层外样式在 cascade 里压过任何
+ * @layer 内的规则，所以这里既能覆盖 React95 的组件样式，也不会被 Tailwind
+ * 工具类反过来压住。间距一律用本文件的类控制，不加 !important。
+ *
+ * 颜色 token 全部取自执行模版第二节，不自创。
+ */
+
+:root {
+  /* ---------- 第二节：色彩 token ---------- */
+  --bg-main: #111311;
+  --bg-panel: #20241f;
+  --bg-window: #292c27;
+  --text-main: #d4d1c4;
+  --text-muted: #92948b;
+  --line: #55584f;
+  --line-light: #85867d;
+  --unknown: #e8e5d9;
+  --explored: #090a09;
+  --accent-red: #813b36;
+  --accent-green: #80917b;
+
+  /* ---------- 字体 ---------- */
+  /*
+   * 等宽栈必须带中文回退：ui-monospace / Consolas 都没有汉字字形，
+   * 少了这一项，中文会一路回退到系统默认的宋体，和等宽英文混排很难看。
+   */
+  --kc-font-mono: ui-monospace, Consolas, 'Microsoft YaHei', monospace;
+  --kc-font-sans: 'Noto Sans SC', system-ui, sans-serif;
+
+  /* ---------- 覆盖 React95 主题（win95.css 的 :root） ---------- */
+  --r95-color-material: var(--bg-window);
+  --r95-color-materialText: var(--text-main);
+  --r95-color-materialTextDisabled: var(--text-muted);
+  --r95-color-materialTextDisabledShadow: var(--bg-panel);
+  --r95-color-materialTextInvert: var(--text-main);
+  --r95-color-canvas: var(--bg-main);
+  --r95-color-canvasText: var(--text-main);
+  --r95-color-headerBackground: var(--bg-panel);
+  --r95-color-headerNotActiveBackground: var(--bg-main);
+  --r95-color-headerNotActiveText: var(--text-muted);
+  --r95-color-headerText: var(--text-main);
+  --r95-color-borderDarkest: var(--explored);
+  --r95-color-borderDark: var(--line);
+  --r95-color-borderLight: var(--line);
+  --r95-color-borderLighter: var(--line-light);
+  --r95-color-borderLightest: var(--line-light);
+  --r95-color-inputBackground: var(--bg-main);
+  --r95-color-inputBackgroundDisabled: var(--bg-panel);
+  --r95-color-anchor: var(--accent-green);
+  --r95-color-anchorVisited: var(--text-muted);
+  /*
+   * 进度条：底色用 --explored 而不是 --accent-green。
+   * React95 的 ProgressBar 把百分比文字画在填充色上（materialText 压在 progress 上），
+   * 绿底配浅字只有 2.19:1；黑底配浅字接近 18:1。
+   */
+  --r95-color-progress: var(--explored);
+
+  /*
+   * 凹凸边：内层 1px（上/左亮、下/右暗）+ 外层 1px 描边。
+   * 亮边用 --line-light、暗边用 --explored，两档差得足够开，
+   * 1px 也能看出立体感；外圈 --line 负责把窗口从背景里勾出来。
+   */
+  --r95-shadow-out:
+    inset 1px 1px 0 0 var(--line-light), inset -1px -1px 0 0 var(--explored),
+    0 0 0 1px var(--line);
+  --r95-shadow-in:
+    inset 1px 1px 0 0 var(--explored), inset -1px -1px 0 0 var(--line-light),
+    0 0 0 1px var(--line);
+  --r95-shadow-input:
+    inset 1px 1px 0 0 var(--explored), inset -1px -1px 0 0 var(--line-light),
+    0 0 0 1px var(--line);
+}
+
+/* ---------- 全局基色 ---------- */
+
+html,
+body {
+  background-color: var(--bg-main);
+  color: var(--text-main);
+}
+
+body {
+  font-family: var(--kc-font-sans);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* ---------- 壳：标题栏 / 目录 / 内容区 / 状态栏 ---------- */
+
+.kc-shell {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 100%;
+  min-height: 100%;
+  min-width: 0;
+  background-color: var(--bg-main);
+  color: var(--text-main);
+}
+
+.kc-shell-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.kc-content {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 8px;
+}
+
+/* ---------- 顶部标题栏 ---------- */
+
+.kc-header {
+  min-width: 0;
+  background-color: var(--bg-window);
+  box-shadow: var(--r95-shadow-out);
+  padding: 2px;
+}
+
+.kc-titlebar {
+  min-width: 0;
+  min-height: 26px;
+  height: auto;
+  padding: 3px 4px;
+  font-family: var(--kc-font-mono);
+}
+
+/* 标题文字：窄屏下截断，不撑宽 */
+.kc-titlebar > div:not(.kc-titlebar-options) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kc-titlebar-options {
+  flex: 0 0 auto;
+  margin-left: 6px;
+}
+
+/*
+ * 标题栏控制按钮。
+ *
+ * 不用 TitleBar.Close / Minimize / Maximize：它们渲染的是包内固定颜色的 SVG，
+ * 在暗色标题栏上会变成黑块。这里用 TitleBar.Option + 文字字形，
+ * 并压成 18×18 的方块、带上凹凸边，读起来是三个按钮而不是三个小符号。
+ * 包内 option 基类是 17×14、padding 0，这里按 18×18 覆盖。
+ */
+.kc-ctl {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  min-width: 18px;
+  height: 18px;
+  margin-left: 2px;
+  padding: 0;
+  background-color: var(--bg-window);
+  color: var(--text-main);
+  font-family: var(--kc-font-mono);
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1;
+  box-shadow:
+    inset 1px 1px 0 0 var(--line-light), inset -1px -1px 0 0 var(--explored),
+    0 0 0 1px var(--line);
+}
+
+.kc-ctl:active {
+  box-shadow:
+    inset 1px 1px 0 0 var(--explored), inset -1px -1px 0 0 var(--line-light),
+    0 0 0 1px var(--line);
+}
+
+/* ---------- 左侧目录 ---------- */
+
+.kc-nav {
+  flex: 0 0 auto;
+  min-width: 0;
+  padding: 8px;
+  background-color: var(--bg-panel);
+  border-bottom: 1px solid var(--line);
+}
+
+.kc-nav-h {
+  margin: 0 0 4px;
+  padding-bottom: 3px;
+  border-bottom: 1px solid var(--line);
+  color: var(--text-muted);
+  font-family: var(--kc-font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+}
+
+.kc-nav-h + .kc-nav-list {
+  margin-bottom: 10px;
+}
+
+.kc-nav-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+
+.kc-nav-item {
+  min-width: 0;
+}
+
+.kc-nav-link,
+.kc-nav-closed {
+  display: block;
+  min-width: 0;
+  padding: 2px 4px;
+  font-family: var(--kc-font-mono);
+  font-size: 12px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.kc-nav-link {
+  color: var(--text-main);
+  text-decoration: none;
+}
+
+.kc-nav-link:hover {
+  background-color: var(--bg-window);
+  box-shadow: inset 2px 0 0 0 var(--accent-green);
+}
+
+.kc-nav-link[aria-current='page'] {
+  background-color: var(--bg-window);
+  box-shadow: inset 2px 0 0 0 var(--accent-green);
+}
+
+/* 未开放条目：纯文本，不给链接 */
+.kc-nav-closed {
+  color: var(--text-muted);
+}
+
+.kc-nav-tag {
+  margin-left: 4px;
+  padding: 0 3px;
+  border: 1px solid var(--line);
+  color: var(--text-muted);
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+/* ---------- 底部状态栏 ---------- */
+
+.kc-statusbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  min-width: 0;
+  padding: 4px 8px;
+  background-color: var(--bg-panel);
+  border-top: 1px solid var(--line);
+  color: var(--text-muted);
+  font-family: var(--kc-font-mono);
+  font-size: 11px;
+}
+
+.kc-statusbar b {
+  color: var(--text-main);
+  font-weight: 400;
+}
+
+/* ---------- 窗口 ---------- */
+
+.kc-window {
+  min-width: 0;
+  max-width: 100%;
+  padding: 2px;
+  background-color: var(--bg-window);
+  box-shadow: var(--r95-shadow-out);
+}
+
+.kc-window-body {
+  min-width: 0;
+  padding: 8px;
+}
+
+.kc-panel {
+  min-width: 0;
+  padding: 6px;
+  background-color: var(--bg-panel);
+  border: 1px solid var(--line);
+}
+
+.kc-panel-h {
+  margin: 0 0 4px;
+  padding-bottom: 3px;
+  border-bottom: 1px solid var(--line);
+  color: var(--text-muted);
+  font-family: var(--kc-font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+}
+
+/* ---------- 按钮 / 输入 ---------- */
+
+.kc-btn {
+  min-width: 0;
+  padding: 3px 10px;
+  font-family: var(--kc-font-mono);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.kc-input {
+  min-width: 0;
+  box-sizing: border-box;
+  font-family: var(--kc-font-mono);
+  font-size: 12px;
+}
+
+/* ---------- 首页：档案索引 ---------- */
+
+.kc-index {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.kc-index-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 6px;
+  min-width: 0;
+}
+
+.kc-stat {
+  min-width: 0;
+  padding: 6px;
+  background-color: var(--bg-panel);
+  border: 1px solid var(--line);
+}
+
+.kc-stat-label {
+  margin: 0;
+  color: var(--text-muted);
+  font-family: var(--kc-font-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+}
+
+.kc-stat-value {
+  margin: 2px 0 0;
+  color: var(--text-main);
+  font-family: var(--kc-font-mono);
+  font-size: 20px;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.kc-stat-note {
+  margin: 2px 0 0;
+  color: var(--text-muted);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.kc-search-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.kc-search-form .kc-input {
+  flex: 1 1 140px;
+}
+
+.kc-recent-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+
+.kc-recent-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  min-width: 0;
+  padding: 3px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+}
+
+.kc-recent-item:last-child {
+  border-bottom: none;
+}
+
+.kc-recent-no {
+  color: var(--text-muted);
+  font-family: var(--kc-font-mono);
+  font-size: 11px;
+}
+
+.kc-recent-link {
+  min-width: 0;
+  color: var(--text-main);
+  overflow-wrap: anywhere;
+}
+
+.kc-recent-meta {
+  margin-left: auto;
+  color: var(--text-muted);
+  font-family: var(--kc-font-mono);
+  font-size: 11px;
+}
+
+.kc-empty {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+/* ---------- 桌面宽度：目录固定在左侧 ---------- */
+
+@media (min-width: 900px) {
+  .kc-shell-body {
+    flex-direction: row;
+    align-items: stretch;
+  }
+
+  .kc-nav {
+    flex: 0 0 200px;
+    border-right: 1px solid var(--line);
+    border-bottom: none;
+  }
+
+  .kc-nav-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .kc-content {
+    padding: 12px;
+  }
+}

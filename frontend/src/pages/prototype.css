@@ -1,61 +1,12 @@
 /*
- * 原型页专用样式。
+ * 原型页专用布局样式。
  *
- * 全部写在这里、不使用 Tailwind 工具类，原因：React95 v10 的组件样式在
- * `react95` cascade layer 里，而 Tailwind 4 的工具类在 `utilities` layer。
- * 两者的先后取决于浏览器第一次看到的 layer 顺序，本项目里 react95 晚于
- * utilities 出现，于是 Tailwind 工具类在 React95 组件上会被压过。
- * 模版第四节第 5 条也要求：间距用外层容器控制，不加 !important。
- * 所以原型页只用本文件的普通（无 layer）规则，行为可预测。
+ * token、React95 主题覆盖、layer 顺序、等宽字体栈都在全局的
+ * src/styles/layers.css + src/styles/retro.css 里（main.tsx 统一引入），
+ * 本文件不再重复声明，也不使用 Tailwind 工具类。
  *
- * 颜色 token 一律取自执行模版第二节，不自创。
+ * 颜色一律取全局 token（执行模版第二节），不自创。
  */
-
-:root {
-  /* ---- 第二节：色彩 token ---- */
-  --bg-main: #111311;
-  --bg-panel: #20241f;
-  --bg-window: #292c27;
-  --text-main: #d4d1c4;
-  --text-muted: #92948b;
-  --line: #55584f;
-  --line-light: #85867d;
-  --unknown: #e8e5d9;
-  --explored: #090a09;
-  --accent-red: #813b36;
-  --accent-green: #80917b;
-
-  /* ---- 覆盖 React95 主题（win95.css 的 :root），把 Win95 灰换成上面的暗色 ---- */
-  --r95-color-material: var(--bg-window);
-  --r95-color-materialText: var(--text-main);
-  --r95-color-materialTextDisabled: var(--text-muted);
-  --r95-color-materialTextDisabledShadow: var(--bg-panel);
-  --r95-color-materialTextInvert: var(--text-main);
-  --r95-color-canvas: var(--bg-main);
-  --r95-color-canvasText: var(--text-main);
-  --r95-color-headerBackground: var(--bg-panel);
-  --r95-color-headerNotActiveBackground: var(--bg-main);
-  --r95-color-headerNotActiveText: var(--text-muted);
-  --r95-color-headerText: var(--text-main);
-  --r95-color-borderDarkest: var(--explored);
-  --r95-color-borderDark: var(--line);
-  --r95-color-borderLight: var(--line);
-  --r95-color-borderLighter: var(--line-light);
-  --r95-color-borderLightest: var(--line-light);
-  --r95-color-inputBackground: var(--bg-main);
-  --r95-color-inputBackgroundDisabled: var(--bg-panel);
-  --r95-color-anchor: var(--accent-green);
-  --r95-color-anchorVisited: var(--text-muted);
-  --r95-color-progress: var(--accent-green);
-
-  --r95-shadow-out:
-    inset 0.5px 0.5px 0 0.5px var(--line-light), inset 0 0 0 1px var(--line),
-    1px 0 0 0 var(--explored), 0 1px 0 0 var(--explored), 1px 1px 0 0 var(--explored);
-  --r95-shadow-in: inset 1px 1px 0 0 var(--line), 0.5px 0.5px 0 0.5px var(--line-light);
-  --r95-shadow-input:
-    inset -1px -1px 0 0 var(--line), inset 1px 1px 0 0 var(--explored),
-    0.5px 0.5px 0 0.5px var(--line-light);
-}
 
 /* ---------- 根容器 ---------- */
 
@@ -63,13 +14,13 @@
   max-width: 100%;
   min-width: 0;
   color: var(--text-main);
-  font-family: 'Noto Sans SC', system-ui, sans-serif;
+  font-family: var(--kc-font-sans);
   font-size: 13px;
   line-height: 1.5;
 }
 
 .kc-proto-mono {
-  font-family: ui-monospace, Consolas, 'Cascadia Mono', monospace;
+  font-family: var(--kc-font-mono);
 }
 
 /* ---------- 窗口 ---------- */
@@ -80,20 +31,6 @@
   background-color: var(--bg-window);
   box-shadow: var(--r95-shadow-out);
   padding: 2px;
-}
-
-.kc-proto-titlebar {
-  font-family: ui-monospace, Consolas, 'Cascadia Mono', monospace;
-}
-
-.kc-proto-ctl {
-  width: 18px;
-  min-width: 18px;
-  padding: 0;
-  color: var(--text-main);
-  font-family: ui-monospace, Consolas, 'Cascadia Mono', monospace;
-  font-size: 10px;
-  line-height: 1;
 }
 
 .kc-proto-body {
@@ -128,7 +65,7 @@
   padding-bottom: 3px;
   border-bottom: 1px solid var(--line);
   color: var(--text-muted);
-  font-family: ui-monospace, Consolas, 'Cascadia Mono', monospace;
+  font-family: var(--kc-font-mono);
   font-size: 11px;
   letter-spacing: 0.08em;
 }
@@ -142,7 +79,7 @@
 
 .kc-proto-nav-item {
   min-width: 0;
-  font-family: ui-monospace, Consolas, 'Cascadia Mono', monospace;
+  font-family: var(--kc-font-mono);
   font-size: 12px;
   overflow-wrap: anywhere;
 }
@@ -171,14 +108,19 @@
 
 .kc-proto-no {
   color: var(--text-muted);
-  font-family: ui-monospace, Consolas, 'Cascadia Mono', monospace;
+  font-family: var(--kc-font-mono);
   font-size: 11px;
 }
 
+/*
+ * 状态标签用 --text-muted 而不是 --accent-red：
+ * accent-red #813b36 压在 --bg-window 上只有 1.76:1，读不清；
+ * --text-muted 是 4.60:1。红色留给边框与图形，不用来写小字。
+ */
 .kc-proto-state {
   margin-left: auto;
-  color: var(--accent-red);
-  font-family: ui-monospace, Consolas, 'Cascadia Mono', monospace;
+  color: var(--text-muted);
+  font-family: var(--kc-font-mono);
   font-size: 11px;
 }
 
@@ -193,7 +135,7 @@
   background-color: var(--bg-main);
   border: 1px dashed var(--line-light);
   color: var(--text-muted);
-  font-family: ui-monospace, Consolas, 'Cascadia Mono', monospace;
+  font-family: var(--kc-font-mono);
   font-size: 11px;
   text-align: center;
   overflow-wrap: anywhere;
@@ -206,7 +148,7 @@
   width: 100%;
   min-width: 0;
   box-sizing: border-box;
-  font-family: ui-monospace, Consolas, 'Cascadia Mono', monospace;
+  font-family: var(--kc-font-mono);
   font-size: 11px;
 }
 
@@ -221,7 +163,7 @@
 
 .kc-proto-term-prompt {
   color: var(--text-muted);
-  font-family: ui-monospace, Consolas, 'Cascadia Mono', monospace;
+  font-family: var(--kc-font-mono);
   font-size: 11px;
 }
 
@@ -229,7 +171,7 @@
   flex: 1 1 120px;
   min-width: 0;
   box-sizing: border-box;
-  font-family: ui-monospace, Consolas, 'Cascadia Mono', monospace;
+  font-family: var(--kc-font-mono);
   font-size: 12px;
 }
 
@@ -244,7 +186,7 @@
   background-color: var(--bg-panel);
   border-top: 1px solid var(--line);
   color: var(--text-muted);
-  font-family: ui-monospace, Consolas, 'Cascadia Mono', monospace;
+  font-family: var(--kc-font-mono);
   font-size: 11px;
 }
 

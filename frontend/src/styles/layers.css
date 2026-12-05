@@ -1,0 +1,14 @@
+/*
+ * cascade layer 顺序声明 —— 必须在任何其它 CSS 之前加载。
+ *
+ * 浏览器以「第一次看到的 layer 顺序」为准，之后再声明不会改顺序。
+ * 所以这份文件必须排在 main.tsx 里所有样式 import 的最前面。
+ *
+ * React95 v10 的组件样式在 `react95` layer 里，Tailwind 4 的 preflight 在
+ * `base`、工具类在 `utilities`。把 react95 放在 base 之后，preflight 的
+ * `button { background: transparent }` 之类重置就不会压过 React95 组件样式；
+ * 放在 utilities 之前，Tailwind 工具类仍然压得过 React95。
+ *
+ * 本文件只做声明，不含任何样式规则。
+ */
+@layer theme, base, react95, components, utilities;

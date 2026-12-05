@@ -1,0 +1,160 @@
+[
+  {
+    "viewport": "1280x900",
+    "file": "docs/screenshots/m2-index-1280x900.png",
+    "metrics": {
+      "innerWidth": 1280,
+      "scrollWidth": 1265,
+      "whiteScreen": false,
+      "consoleErrors": 0,
+      "textNodesMeasured": 51,
+      "minContrast": 4.6,
+      "minContrastPair": "#92948b on #292c27",
+      "contrastPairs": [
+        {
+          "fg": "#92948b",
+          "bg": "#292c27",
+          "ratio": 4.6,
+          "count": 1,
+          "sample": "档案还是空的。去 ARCHIVE 导",
+          "cls": "kc-empty",
+          "fontSize": "12px"
+        },
+        {
+          "fg": "#92948b",
+          "bg": "#20241f",
+          "ratio": 5.12,
+          "count": 20,
+          "sample": "目录 / DIRECTORY",
+          "cls": "kc-nav-h",
+          "fontSize": "11px"
+        },
+        {
+          "fg": "#a1a1a1",
+          "bg": "#111311",
+          "ratio": 7.2,
+          "count": 1,
+          "sample": "没有连接后端，因此没有 AI 解析与",
+          "cls": "mt-2 text-neutral-400",
+          "fontSize": "12px"
+        },
+        {
+          "fg": "#d4d1c4",
+          "bg": "#292c27",
+          "ratio": 9.24,
+          "count": 11,
+          "sample": "_",
+          "cls": "r95_1bzq74l0 r95_1kpzw681 kc-ctl",
+          "fontSize": "11px"
+        },
+        {
+          "fg": "#d4d1c4",
+          "bg": "#20241f",
+          "ratio": 10.29,
+          "count": 16,
+          "sample": "KAIDAN-CREATOR",
+          "cls": "r95_1kpzw685",
+          "fontSize": "13px"
+        },
+        {
+          "fg": "#e6d17a",
+          "bg": "#111311",
+          "ratio": 12.22,
+          "count": 1,
+          "sample": "数据只存在这台浏览器的 Indexe",
+          "cls": "text-amber-200/90",
+          "fontSize": "12px"
+        },
+        {
+          "fg": "#ffd230",
+          "bg": "#111311",
+          "ratio": 12.91,
+          "count": 1,
+          "sample": "演示模式",
+          "cls": "border border-amber-800/70 px-1.5 py-0.5 tex",
+          "fontSize": "10px"
+        }
+      ]
+    },
+    "errors": []
+  },
+  {
+    "viewport": "390x844",
+    "file": "docs/screenshots/m2-index-390x844.png",
+    "metrics": {
+      "innerWidth": 390,
+      "scrollWidth": 390,
+      "whiteScreen": false,
+      "consoleErrors": 0,
+      "textNodesMeasured": 51,
+      "minContrast": 4.6,
+      "minContrastPair": "#92948b on #292c27",
+      "contrastPairs": [
+        {
+          "fg": "#92948b",
+          "bg": "#292c27",
+          "ratio": 4.6,
+          "count": 1,
+          "sample": "档案还是空的。去 ARCHIVE 导",
+          "cls": "kc-empty",
+          "fontSize": "12px"
+        },
+        {
+          "fg": "#92948b",
+          "bg": "#20241f",
+          "ratio": 5.12,
+          "count": 20,
+          "sample": "目录 / DIRECTORY",
+          "cls": "kc-nav-h",
+          "fontSize": "11px"
+        },
+        {
+          "fg": "#a1a1a1",
+          "bg": "#111311",
+          "ratio": 7.2,
+          "count": 1,
+          "sample": "没有连接后端，因此没有 AI 解析与",
+          "cls": "mt-2 text-neutral-400",
+          "fontSize": "12px"
+        },
+        {
+          "fg": "#d4d1c4",
+          "bg": "#292c27",
+          "ratio": 9.24,
+          "count": 11,
+          "sample": "_",
+          "cls": "r95_1bzq74l0 r95_1kpzw681 kc-ctl",
+          "fontSize": "11px"
+        },
+        {
+          "fg": "#d4d1c4",
+          "bg": "#20241f",
+          "ratio": 10.29,
+          "count": 16,
+          "sample": "KAIDAN-CREATOR",
+          "cls": "r95_1kpzw685",
+          "fontSize": "13px"
+        },
+        {
+          "fg": "#e6d17a",
+          "bg": "#111311",
+          "ratio": 12.22,
+          "count": 1,
+          "sample": "数据只存在这台浏览器的 Indexe",
+          "cls": "text-amber-200/90",
+          "fontSize": "12px"
+        },
+        {
+          "fg": "#ffd230",
+          "bg": "#111311",
+          "ratio": 12.91,
+          "count": 1,
+          "sample": "演示模式",
+          "cls": "border border-amber-800/70 px-1.5 py-0.5 tex",
+          "fontSize": "10px"
+        }
+      ]
+    },
+    "errors": []
+  }
+]
