@@ -487,7 +487,7 @@ services:
         target: /data
         volume: {}
     build:
-      context: /mnt/d/Desktop/kaidan-creator/backend
+      context: /mnt/d/kaidan-creator/backend
       dockerfile: Dockerfile
     healthcheck:
       test:
