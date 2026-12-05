@@ -1,0 +1,76 @@
+{
+  "dataSet": {
+    "stories": 8,
+    "relations": 8,
+    "seedCommand": "cd backend && .\\.venv\\Scripts\\python.exe tools\\seed_grade_test.py 8 \"M3-验收-\" \"..\\tmp\\m3-seed-ids.txt\"",
+    "cleanupCommand": "Get-Content tmp/m3-seed-ids.txt | ForEach-Object { Invoke-RestMethod -Method Delete -Uri (\"http://127.0.0.1:8000/api/stories/\" + $_.Trim()) } ; Invoke-RestMethod -Method Delete -Uri http://127.0.0.1:8000/api/map-positions"
+  },
+  "determinism": {
+    "reducedMotion": "reduce",
+    "firstSha": "1c33f2c86bf3c88a9d171342d2b6347b27021ed3dff7b8632d1819928010da91",
+    "refreshSha": "1c33f2c86bf3c88a9d171342d2b6347b27021ed3dff7b8632d1819928010da91",
+    "identical": true,
+    "pixelDiff": {
+      "width": 1280,
+      "height": 900,
+      "diffPixels": 0,
+      "totalPixels": 1152000,
+      "maxChannelDelta": 0
+    },
+    "fingerprintBefore": "坐标指纹 b95eff79",
+    "fingerprintAfter": "坐标指纹 b95eff79",
+    "fingerprintStable": true
+  },
+  "growthAnimation": {
+    "midSha": "357cf85decca189784476adfd42be97587fb28b4ba8b14518ab4478a6d61dca1",
+    "endSha": "1c33f2c86bf3c88a9d171342d2b6347b27021ed3dff7b8632d1819928010da91",
+    "animationRan": true,
+    "endMatchesReducedMotionFinal": true,
+    "pixelDiffMidVsEnd": {
+      "width": 1280,
+      "height": 900,
+      "diffPixels": 385696,
+      "totalPixels": 1152000,
+      "maxChannelDelta": 192
+    },
+    "pixelDiffEndVsReduced": {
+      "width": 1280,
+      "height": 900,
+      "diffPixels": 0,
+      "totalPixels": 1152000,
+      "maxChannelDelta": 0
+    },
+    "durationMs": 1400
+  },
+  "interactions": {
+    "zoom": {
+      "before": "坐标指纹 b95eff79 | 坐标 8 | 缩放 0.36× | 刷新前后应当完全一致",
+      "after": "坐标指纹 b95eff79 | 坐标 8 | 缩放 0.45× | 刷新前后应当完全一致",
+      "changed": true
+    },
+    "drag": {
+      "changed": true,
+      "beforeSha": "c72c8c6f4cd4bfb219dbb5775076894d019651940dc5cca6a9ac3f67f70e7eae",
+      "afterSha": "c53954f84302475a70cb445f8cc328a563c48136b5ab9b9fc3e93a3b27a935a8"
+    },
+    "nodeClick": {
+      "selectedCode": "KC-0006",
+      "selectedTitle": "M3-验收-006",
+      "detailShown": true
+    }
+  },
+  "mobile": {
+    "file": "docs/screenshots/m3-map-390x844.png",
+    "overflow": false
+  },
+  "screenshots": [
+    "docs/screenshots/m3-map-first.png",
+    "docs/screenshots/m3-map-refresh.png",
+    "docs/screenshots/m3-map-node-selected.png",
+    "docs/screenshots/m3-map-zoomed.png",
+    "docs/screenshots/m3-map-window-closeup.png",
+    "docs/screenshots/m3-map-grow-mid.png",
+    "docs/screenshots/m3-map-grow-end.png",
+    "docs/screenshots/m3-map-390x844.png"
+  ]
+}

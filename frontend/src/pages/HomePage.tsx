@@ -5,7 +5,9 @@ import RetroButton from '../components/retro/RetroButton'
 import RetroInput from '../components/retro/RetroInput'
 import RetroWindow from '../components/retro/RetroWindow'
 import { repository } from '../data'
+import { storyCodes } from '../lib/storyCode'
 import { useAppStore } from '../store/useAppStore'
+import type { Story } from '../types/domain'
 import { STORY_SOURCE_LABEL } from '../types/domain'
 
 const RECENT_LIMIT = 5
@@ -74,16 +76,36 @@ export default function HomePage() {
     }
   }, [stories])
 
-  /* 档案编号：按入库时间升序的序号，纯展示用，不是数据层字段 */
-  const seqById = useMemo(() => {
-    const sorted = [...stories].sort((a, b) => {
-      if (a.createdAt !== b.createdAt) return a.createdAt < b.createdAt ? -1 : 1
-      return a.id < b.id ? -1 : 1
-    })
-    const map = new Map<string, string>()
-    sorted.forEach((s, i) => map.set(s.id, `KC-${String(i + 1).padStart(4, '0')}`))
-    return map
-  }, [stories])
+  /*
+   * 档案编号：按入库时间升序的序号，纯展示用，不是数据层字段。
+   *
+   * 编号必须以「全部怪谈」为基准，不能用 store 里那一份：
+   * store 的 stories 带着筛选条件，在档案馆搜过之后回到首页，
+   * 用筛选后的列表编号会和地图上的编号对不上（地图是按全量编号的）。
+   * 所以这里单独取一次全量列表来编号；取不到就退回用筛选后的列表兜底。
+   */
+  const [allStories, setAllStories] = useState<Story[] | null>(null)
+
+  useEffect(() => {
+    let alive = true
+    void (async () => {
+      try {
+        const all = await repository.listStories({})
+        if (!alive) return
+        setAllStories(all)
+      } catch {
+        if (alive) setAllStories(null)
+      }
+    })()
+    return () => {
+      alive = false
+    }
+  }, [])
+
+  const seqById = useMemo(
+    () => storyCodes(allStories ?? stories),
+    [allStories, stories],
+  )
 
   const recent = useMemo(
     () =>

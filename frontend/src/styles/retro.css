@@ -432,6 +432,230 @@ body {
   font-size: 12px;
 }
 
+/* ---------- 地图页 ---------- */
+
+/*
+ * 地图列 + 侧栏。侧栏宽度 19rem，与 M2 首页的统计块同一套栅格。
+ * 轨道写 minmax(0, 1fr)：canvas 量出来的像素宽度会把 1fr 轨道的 min-content 撑大，
+ * 画布就再也收不回去，同一份坐标会画出两种尺寸的图。
+ */
+.kc-map-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 19rem;
+  gap: 8px;
+  min-width: 0;
+}
+
+.kc-map-main {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.kc-map-side {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* 画布外框：纸白底，等值线画在上面 */
+.kc-map-viewport {
+  position: relative;
+  height: 26rem;
+  overflow: hidden;
+  background-color: #e9e7e1;
+  border: 1px solid var(--line);
+}
+
+.kc-map-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.kc-map-hint {
+  color: var(--text-muted);
+  font-family: var(--kc-font-mono);
+  font-size: 11px;
+}
+
+/* 坐标说明条 */
+.kc-map-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  padding: 4px 6px;
+  background-color: var(--bg-panel);
+  border-top: 1px solid var(--line);
+  color: var(--text-muted);
+  font-family: var(--kc-font-mono);
+  font-size: 11px;
+}
+
+.kc-map-meta b {
+  color: var(--text-main);
+  font-weight: 400;
+}
+
+/* 图例 */
+.kc-legend-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--text-muted);
+  font-family: var(--kc-font-mono);
+  font-size: 11px;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+
+.kc-legend-swatch {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  /* 浅色描边：纯黑与深黑压在深色面板上几乎看不出填充，边框才是它们的边界 */
+  border: 1px solid var(--line-light);
+}
+
+.kc-legend-paper {
+  border-color: var(--line-light);
+}
+
+.kc-legend-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background-color: var(--text-main);
+}
+
+.kc-legend-dot-ai {
+  background-color: transparent;
+  border: 1px dashed var(--text-muted);
+}
+
+.kc-legend-code {
+  flex: none;
+  padding: 0 3px;
+  border: 1px solid var(--line);
+  color: var(--accent-green);
+  font-family: var(--kc-font-mono);
+  font-size: 10px;
+}
+
+/* 选中节点的详情 */
+.kc-node-code {
+  margin: 0;
+  color: var(--accent-green);
+  font-family: var(--kc-font-mono);
+  font-size: 12px;
+}
+
+.kc-node-title {
+  margin: 2px 0 4px;
+  color: var(--text-main);
+  font-size: 13px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.kc-node-meta {
+  margin: 0 0 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  color: var(--text-muted);
+  font-family: var(--kc-font-mono);
+  font-size: 11px;
+}
+
+.kc-node-meta > div {
+  display: flex;
+  gap: 6px;
+}
+
+.kc-node-meta dt {
+  width: 3.5em;
+  flex: none;
+  color: var(--text-muted);
+}
+
+.kc-node-meta dd {
+  margin: 0;
+  color: var(--text-main);
+}
+
+.kc-map-note {
+  margin: 0 0 4px;
+  color: var(--text-muted);
+  font-family: var(--kc-font-mono);
+  font-size: 11px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+/* 面板内的链接 */
+.kc-link {
+  color: var(--accent-green);
+  font-family: var(--kc-font-mono);
+  font-size: 11px;
+  text-decoration: none;
+  border-bottom: 1px dotted var(--accent-green);
+}
+
+.kc-link:hover {
+  color: var(--text-main);
+  border-bottom-color: var(--text-main);
+}
+
+/*
+ * 首次进入的生长动画：scale + opacity，1.4 秒，结束停在终态。
+ * 用 forwards 保留最后一帧，动画结束后元素不再变形。
+ * transform 不影响布局，所以画布量出来的尺寸始终不变。
+ */
+@keyframes kc-map-grow {
+  from {
+    transform: scale(0.94);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.kc-map-grow {
+  transform-origin: center center;
+  animation: kc-map-grow 1.4s ease-out both;
+}
+
+/* 用户要求减少动效时：没有动画，直接终态 */
+@media (prefers-reduced-motion: reduce) {
+  .kc-map-grow {
+    animation: none;
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@media (max-width: 1023px) {
+  .kc-map-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 640px) {
+  .kc-map-viewport {
+    height: 34rem;
+  }
+}
+
+
 /* ---------- 桌面宽度：目录固定在左侧 ---------- */
 
 @media (min-width: 900px) {

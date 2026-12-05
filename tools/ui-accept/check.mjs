@@ -367,6 +367,25 @@ class PageSession {
     )
   }
 
+  /**
+   * 切换 prefers-reduced-motion。
+   *
+   * /map 进页面会播一次生长动画（scale + opacity，1.4 秒）。
+   * 动画期间截图必然和终态不同，所以「刷新前后逐字节一致」这项验收
+   * 必须在 reduce 下做：用户要求减少动效时没有动画，直接就是终态。
+   */
+  async setReducedMotion(reduce) {
+    await this.cdp.send(
+      'Emulation.setEmulatedMedia',
+      {
+        features: [
+          { name: 'prefers-reduced-motion', value: reduce ? 'reduce' : 'no-preference' },
+        ],
+      },
+      this.sessionId,
+    )
+  }
+
   /** 等 load 事件；超时不算致命，后面还有 DOM 稳定性兜底。 */
   waitForLoad(timeoutMs) {
     return new Promise((resolve) => {
@@ -681,6 +700,8 @@ async function checkMapRefresh(page, opts, vp) {
 
   page.resetCollectors()
   await page.setViewport(vp)
+  // 生长动画会让中途帧与终态不同，这项比对照例必须在 reduce 下做
+  await page.setReducedMotion(true)
   await page.navigate(url, opts.timeoutMs)
   await page.waitDomStable(opts.timeoutMs)
   const before = await page.screenshot()
@@ -692,6 +713,7 @@ async function checkMapRefresh(page, opts, vp) {
   const after = await page.screenshot()
   writeFileSafe(secondPath, after)
   const afterProbe = await page.probe()
+  await page.setReducedMotion(false)
 
   const beforeSha = sha256(before)
   const afterSha = sha256(after)

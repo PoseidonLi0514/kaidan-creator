@@ -25,10 +25,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import ModeBanner from '../components/ModeBanner'
+import RetroButton from '../components/retro/RetroButton'
+import RetroWindow from '../components/retro/RetroWindow'
 import { repository, type MapPosition } from '../data'
 import { contourField } from '../lib/contour'
 import { computeDeterministicLayout, hashUnit, normalizeLayout } from '../lib/graphLayout'
+import { storyCodes } from '../lib/storyCode'
 import type { Story, StoryRelation } from '../types/domain'
+import { STORY_SOURCE_LABEL } from '../types/domain'
 
 /* ---------- 常量：改这里会影响画面，但不会破坏确定性 ---------- */
 
@@ -47,10 +51,20 @@ const BAND_FILLS = ['#474747', '#242424', '#0a0a0a']
 const NODE_RADIUS = 7
 const MIN_NODE_DIST = 96
 
+/* 标签字体：终端风格等宽栈，中文回退与全站一致 */
+const LABEL_FONT = "11px ui-monospace, Consolas, 'Microsoft YaHei', monospace"
+
 const PAPER = '#e9e7e1'
 const INK = '#0a0a0a'
 const PAPER_TEXT = '#3f3f46'
 const INK_TEXT = '#e5e5e5'
+/** 选中节点的圈：暗红，只在选中时出现，不影响默认画面 */
+const SELECT_RING = '#813b36'
+
+/** 节点半径：关系越多点越大。绘制与命中测试共用，保证点得到的就是画出来的那个 */
+function nodeRadius(degree: number): number {
+  return NODE_RADIUS + Math.min(degree, 6) * 0.9
+}
 
 /* ---------- 坐标：持久化 + 增量补齐 ---------- */
 
@@ -211,6 +225,8 @@ function drawMap(
   relations: StoryRelation[],
   positions: MapPosition[],
   view: View,
+  codes: Map<string, string>,
+  selectedId: string | null,
 ): void {
   const posById = new Map(positions.map((p) => [p.storyId, p]))
   const storyById = new Map(stories.map((s) => [s.id, s]))
@@ -341,7 +357,7 @@ function drawMap(
    * 全程没有随机数、没有时间、没有"上一次画到哪"的残留状态，
    * 所以同一批坐标每次得到的标签布局完全相同。
    */
-  ctx.font = '11px system-ui, "Segoe UI", "Noto Sans SC", sans-serif'
+  ctx.font = LABEL_FONT
   ctx.textAlign = 'left'
   ctx.textBaseline = 'middle'
 
@@ -365,9 +381,10 @@ function drawMap(
       p,
       story,
       pt,
-      r: NODE_RADIUS + Math.min(deg, 6) * 0.9,
+      r: nodeRadius(deg),
       dark: inside(p.x, p.y),
-      label: story.title.length > 11 ? `${story.title.slice(0, 11)}…` : story.title,
+      // 节点标签用档案编号（KC-0001 这类），标题由点击后的详情面板给出
+      label: codes.get(story.id) ?? story.title.slice(0, 8),
       box: null,
     })
   }
@@ -433,6 +450,15 @@ function drawMap(
   for (const item of placed) {
     const { pt, r, dark, story } = item
 
+    // 选中节点的圈：默认不画，画面与刷新前一致
+    if (selectedId && story.id === selectedId) {
+      ctx.beginPath()
+      ctx.arc(pt.x, pt.y, r + 7, 0, Math.PI * 2)
+      ctx.strokeStyle = SELECT_RING
+      ctx.lineWidth = 1.6
+      ctx.stroke()
+    }
+
     // 外圈光晕，让点从底色上浮起来
     ctx.beginPath()
     ctx.arc(pt.x, pt.y, r + 3.5, 0, Math.PI * 2)
@@ -458,7 +484,7 @@ function drawMap(
   }
 
   // 标签最后画，压在点上面，保证读得清
-  ctx.font = '11px system-ui, "Segoe UI", "Noto Sans SC", sans-serif'
+  ctx.font = LABEL_FONT
   ctx.textAlign = 'left'
   ctx.textBaseline = 'middle'
   for (const item of kept) {
@@ -469,6 +495,42 @@ function drawMap(
     ctx.fillStyle = item.dark ? INK_TEXT : PAPER_TEXT
     ctx.fillText(item.label, box.x + PAD_X, box.y + box.h / 2 + 0.5)
   }
+}
+
+/* ---------- 命中测试 ---------- */
+
+/**
+ * 找出离点击位置最近的节点。
+ *
+ * 屏幕坐标换算与 drawMap 里的 toScreen 一致，
+ * 命中半径取节点半径加一点余量（下限 14px），小点也好点。
+ */
+function pickStory(
+  relations: StoryRelation[],
+  positions: MapPosition[],
+  view: View,
+  sx: number,
+  sy: number,
+): string | null {
+  const degree = new Map<string, number>()
+  for (const r of relations) {
+    degree.set(r.fromStoryId, (degree.get(r.fromStoryId) ?? 0) + 1)
+    degree.set(r.toStoryId, (degree.get(r.toStoryId) ?? 0) + 1)
+  }
+  let best: string | null = null
+  let bestDist = Infinity
+  for (const p of positions) {
+    const deg = degree.get(p.storyId) ?? 0
+    const r = nodeRadius(deg)
+    const px = p.x * view.scale + view.tx
+    const py = p.y * view.scale + view.ty
+    const d = Math.hypot(px - sx, py - sy)
+    if (d <= Math.max(r + 6, 14) && d < bestDist) {
+      bestDist = d
+      best = p.storyId
+    }
+  }
+  return best
 }
 
 /* ---------- 页面 ---------- */
@@ -487,10 +549,27 @@ export default function MapPage() {
   const [error, setError] = useState<string | null>(null)
   const [size, setSize] = useState<Size>({ w: 0, h: 0 })
   const [pan, setPan] = useState<PanState | null>(null)
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  /*
+   * 生长动画的开关。
+   *
+   * 动画播完就把 class 摘掉：残留的 transform: scale(1) 会让浏览器把这块
+   * 留在独立合成层上，画面看着一样，截图却不是逐字节相同
+   * （"reduce 下的终态"与"动画播完的终态"必须能对上）。
+   */
+  const [growing, setGrowing] = useState(false)
+
+  /** 档案编号：与首页同一套（KC-0001 这类） */
+  const codes = useMemo(() => storyCodes(stories), [stories])
+
+  /* 首次进入：播一次生长动画。reduce 模式下动画根本不播，这个 class 留着也无妨。 */
+  useEffect(() => {
+    setGrowing(true)
+  }, [])
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const roRef = useRef<ResizeObserver | null>(null)
-  const dragRef = useRef<{ x: number; y: number; base: View } | null>(null)
+  const dragRef = useRef<{ x: number; y: number; base: View; moved: boolean } | null>(null)
 
   /* 载入 + 补齐坐标。effect 里不写同步 setState，全部在 promise 回调里落定。 */
   useEffect(() => {
@@ -525,7 +604,13 @@ export default function MapPage() {
    * 那段 JSX 里没有 canvas。如果在 effect 里取 wrapRef 会拿到 null，
    * 而 effect 的依赖是空数组、只跑一次，等数据回来 canvas 挂上去时也不会重跑，
    * 结果就是 canvas 永远停在 HTML 默认的 300×150。
-   * callback ref 在真实节点挂载/卸载时各触发一次，天然跟着 DOM 走。
+   * callback ref 在真实节点挂上去/卸载时各触发一次，天然跟着 DOM 走。
+   *
+   * 尺寸必须用 clientWidth/clientHeight，不能用 getBoundingClientRect()：
+   * 生长动画给容器加了 transform，而 getBoundingClientRect() 量的是
+   * 变换之后的大小。动画期间量到的是缩小 6% 的尺寸，
+   * 画布就会按这个尺寸画 —— 于是「播过动画的终态」比「reduce 下的终态」小一圈，
+   * 同一份坐标画出两张不一样的图。clientWidth 是布局尺寸，不受 transform 影响。
    */
   const attachWrap = useCallback((wrap: HTMLDivElement | null) => {
     roRef.current?.disconnect()
@@ -535,9 +620,8 @@ export default function MapPage() {
     const apply = () => {
       const canvas = wrap.querySelector('canvas')
       if (!canvas) return
-      const rect = wrap.getBoundingClientRect()
-      const w = Math.max(240, Math.floor(rect.width))
-      const h = Math.max(240, Math.floor(rect.height))
+      const w = Math.max(240, wrap.clientWidth)
+      const h = Math.max(240, wrap.clientHeight)
       const dpr = Math.min(globalThis.devicePixelRatio || 1, 2)
       if (canvas.width !== Math.floor(w * dpr)) canvas.width = Math.floor(w * dpr)
       if (canvas.height !== Math.floor(h * dpr)) canvas.height = Math.floor(h * dpr)
@@ -569,8 +653,8 @@ export default function MapPage() {
     if (!canvas) return
     const ctx = canvas.getContext('2d')
     if (!ctx || size.w === 0 || size.h === 0) return
-    drawMap(ctx, size.w, size.h, stories, relations, positions, view)
-  }, [stories, relations, positions, view, size])
+    drawMap(ctx, size.w, size.h, stories, relations, positions, view, codes, selectedId)
+  }, [stories, relations, positions, view, size, codes, selectedId])
 
   const updateView = useCallback(
     (next: View) => {
@@ -581,12 +665,14 @@ export default function MapPage() {
 
   /* 拖动平移 */
   const onPointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    dragRef.current = { x: e.clientX, y: e.clientY, base: view }
+    dragRef.current = { x: e.clientX, y: e.clientY, base: view, moved: false }
     e.currentTarget.setPointerCapture(e.pointerId)
   }
   const onPointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const d = dragRef.current
     if (!d) return
+    // 超过 3px 才算拖动；没超过的算点击（选节点）
+    if (Math.abs(e.clientX - d.x) > 3 || Math.abs(e.clientY - d.y) > 3) d.moved = true
     updateView({
       scale: d.base.scale,
       tx: d.base.tx + (e.clientX - d.x),
@@ -594,9 +680,22 @@ export default function MapPage() {
     })
   }
   const onPointerUp = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const d = dragRef.current
     dragRef.current = null
     if (e.currentTarget.hasPointerCapture(e.pointerId)) {
       e.currentTarget.releasePointerCapture(e.pointerId)
+    }
+    // 没拖动过 = 点击：命中节点就选中它，点空白就取消选中
+    if (d && !d.moved) {
+      const rect = e.currentTarget.getBoundingClientRect()
+      const hit = pickStory(
+        relations,
+        positions,
+        view,
+        e.clientX - rect.left,
+        e.clientY - rect.top,
+      )
+      setSelectedId(hit)
     }
   }
 
@@ -652,155 +751,180 @@ export default function MapPage() {
   const isolated = stories.filter(
     (s) => !relations.some((r) => r.fromStoryId === s.id || r.toStoryId === s.id),
   ).length
+  const selected = selectedId ? (stories.find((s) => s.id === selectedId) ?? null) : null
 
-  if (loading) return <p className="text-sm text-neutral-500">读取中…</p>
+  if (loading) return <p className="kc-empty">读取中…</p>
   if (error) {
-    return (
-      <p className="border border-red-900/60 bg-red-950/20 px-4 py-3 text-sm text-red-300">
-        地图读取失败：{error}
-      </p>
-    )
+    return <p className="kc-panel">地图读取失败：{error}</p>
   }
 
   return (
-    <section className="space-y-4">
-      <header className="space-y-2">
-        <div className="flex flex-wrap items-baseline justify-between gap-3">
-          <h1 className="text-2xl font-semibold text-neutral-50">探索地图</h1>
-          <p className="font-mono text-[11px] text-neutral-500">
-            坐标指纹 {fp}
-            <span className="ml-2 font-sans text-neutral-600">刷新前后应当完全一致</span>
-          </p>
-        </div>
-        <p className="text-sm text-neutral-500">
-          黑色是已经走进去的地方，白的是还没走到的；黑区里越黑越是你常去的密度核心，最浅一档也只是偶尔经过——分级只发生在已探索内部。边界不是画出来的装饰，是按你导入的怪谈位置算出来的多档等值线。
-        </p>
-        <ModeBanner />
-      </header>
-
-      <div className="grid gap-3 lg:grid-cols-[1fr_18rem]">
-        {/*
-          第一个 grid 子项必须 min-w-0。
-          否则 1fr 轨道的 min-content 会被 canvas 的固定像素宽度撑住，
-          画布量出来 700 之后就再也收不回去 —— 表现为首次进页面比其他情况宽 14px，
-          同一份坐标画出两种尺寸的图，截图就不可能重合。
-        */}
-        <div className="min-w-0 space-y-2">
-          <div
-            ref={attachWrap}
-            className="h-[26rem] overflow-hidden border border-neutral-800 sm:h-[34rem]"
-          >
-            <canvas
-              ref={canvasRef}
-              className="kc-map-canvas cursor-grab active:cursor-grabbing"
-              onPointerDown={onPointerDown}
-              onPointerMove={onPointerMove}
-              onPointerUp={onPointerUp}
-              onPointerCancel={onPointerUp}
-              onWheel={onWheel}
-            />
-          </div>
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            <button
-              type="button"
-              onClick={resetView}
-              className="border border-neutral-700 px-3 py-1.5 text-neutral-200 hover:border-neutral-500"
-            >
-              复位视图
-            </button>
-            <button
-              type="button"
-              onClick={() => zoom(1.25)}
-              aria-label="放大"
-              className="border border-neutral-800 px-2.5 py-1.5 text-neutral-300 hover:border-neutral-600"
-            >
-              +
-            </button>
-            <button
-              type="button"
-              onClick={() => zoom(1 / 1.25)}
-              aria-label="缩小"
-              className="border border-neutral-800 px-2.5 py-1.5 text-neutral-300 hover:border-neutral-600"
-            >
-              −
-            </button>
-            <button
-              type="button"
-              onClick={rebuild}
-              className="border border-neutral-800 px-3 py-1.5 text-neutral-400 hover:border-neutral-600 hover:text-neutral-200"
-            >
-              重新布局
-            </button>
-            <span className="text-neutral-600">拖动平移 · 滚轮缩放</span>
-          </div>
-        </div>
-
-        <aside className="space-y-3">
-          <dl className="grid grid-cols-2 gap-2 text-xs">
-            <div className="border border-neutral-800 px-3 py-2">
-              <dt className="text-neutral-600">已探索</dt>
-              <dd className="mt-0.5 text-lg text-neutral-100">{stories.length}</dd>
-            </div>
-            <div className="border border-neutral-800 px-3 py-2">
-              <dt className="text-neutral-600">关系</dt>
-              <dd className="mt-0.5 text-lg text-neutral-100">{relations.length}</dd>
-            </div>
-            <div className="border border-neutral-800 px-3 py-2">
-              <dt className="text-neutral-600">AI 创作</dt>
-              <dd className="mt-0.5 text-lg text-neutral-100">{aiCount}</dd>
-            </div>
-            <div className="border border-neutral-800 px-3 py-2">
-              <dt className="text-neutral-600">还没连线</dt>
-              <dd className="mt-0.5 text-lg text-neutral-100">{isolated}</dd>
-            </div>
-          </dl>
-
-          <div className="space-y-2 border border-neutral-800 px-3 py-3 text-[11px] leading-relaxed text-neutral-500">
-            <p className="text-neutral-300">图例</p>
-            <div className="flex items-center gap-2">
-              <span className="inline-block h-3 w-3 bg-[#0a0a0a] ring-1 ring-neutral-600" />
-              <span>纯黑 = 已探索（核心，反复走过）</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="inline-block h-3 w-3 bg-[#242424] ring-1 ring-neutral-700" />
-              <span>深黑 = 已探索（常去）</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="inline-block h-3 w-3 bg-[#474747] ring-1 ring-neutral-700" />
-              <span>灰黑 = 已探索（偶尔经过）</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="inline-block h-3 w-3 border border-neutral-600 bg-[#e9e7e1]" />
-              <span>白色 = 未探索</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="inline-block h-2.5 w-2.5 rounded-full bg-neutral-200 ring-1 ring-neutral-500" />
-              <span>一个怪谈，越大关系越多</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="inline-block h-2.5 w-2.5 rounded-full border border-dashed border-neutral-400" />
-              <span>加空心环的是 AI 创作</span>
-            </div>
-          </div>
-
+    <div className="kc-index">
+      <RetroWindow title="探索地图 / EXPLORATION">
+        <div className="kc-map-layout">
           {/*
-            这里刻意不放"本次为 N 篇补了位置"这类一次性提示：
-            它只在首次进入时出现，会让"刷新前后截图一致"变成不成立。
-            首次补位的数量改在验证文档里记录，不进画面。
+            地图这一列必须 min-w-0。
+            否则 1fr 轨道的 min-content 会被 canvas 的固定像素宽度撑住，
+            画布量出来 700 之后就再也收不回去 —— 表现为首次进页面比其他情况宽 14px，
+            同一份坐标画出两种尺寸的图，截图就不可能重合。
           */}
-          <p className="text-[11px] leading-relaxed text-neutral-600">
-            坐标存在数据层里（{repository.mapStorageNote()}）。地图只读取怪谈，不改它们。
-            同一批怪谈，坐标算一次就固定下来，之后每次进来都是同一张图。
-          </p>
+          <div className="kc-map-main">
+            <div
+              ref={attachWrap}
+              className={['kc-map-viewport', growing ? 'kc-map-grow' : ''].filter(Boolean).join(' ')}
+              onAnimationEnd={() => setGrowing(false)}
+            >
+              <canvas
+                ref={canvasRef}
+                className="kc-map-canvas cursor-grab active:cursor-grabbing"
+                onPointerDown={onPointerDown}
+                onPointerMove={onPointerMove}
+                onPointerUp={onPointerUp}
+                onPointerCancel={onPointerUp}
+                onWheel={onWheel}
+              />
+            </div>
 
-          <Link
-            to="/graph"
-            className="inline-block text-xs text-neutral-400 underline underline-offset-4"
-          >
-            看关系图谱 →
-          </Link>
-        </aside>
-      </div>
-    </section>
+            <div className="kc-map-toolbar">
+              <RetroButton onClick={resetView}>复位视图</RetroButton>
+              <RetroButton onClick={() => zoom(1.25)} aria-label="放大">
+                ＋
+              </RetroButton>
+              <RetroButton onClick={() => zoom(1 / 1.25)} aria-label="缩小">
+                －
+              </RetroButton>
+              <RetroButton onClick={rebuild}>重新布局</RetroButton>
+              <span className="kc-map-hint">拖动平移 · 滚轮缩放 · 点击节点看详情</span>
+            </div>
+
+            <div className="kc-map-meta">
+              <span>
+                坐标指纹 <b>{fp}</b>
+              </span>
+              <span>
+                坐标 <b>{positions.length}</b>
+              </span>
+              <span>
+                缩放 <b>{view.scale.toFixed(2)}×</b>
+              </span>
+              <span>刷新前后应当完全一致</span>
+            </div>
+          </div>
+
+          <aside className="kc-map-side">
+            <div className="kc-panel">
+              <p className="kc-panel-h">选中节点 / SELECTED</p>
+              {selected ? (
+                <>
+                  <p className="kc-node-code">{codes.get(selected.id)}</p>
+                  <p className="kc-node-title">{selected.title}</p>
+                  <dl className="kc-node-meta">
+                    <div>
+                      <dt>来源</dt>
+                      <dd>{STORY_SOURCE_LABEL[selected.sourceType]}</dd>
+                    </div>
+                    <div>
+                      <dt>字数</dt>
+                      <dd>{selected.body.length}</dd>
+                    </div>
+                    <div>
+                      <dt>关系</dt>
+                      <dd>
+                        {
+                          relations.filter(
+                            (r) => r.fromStoryId === selected.id || r.toStoryId === selected.id,
+                          ).length
+                        } 条
+                      </dd>
+                    </div>
+                  </dl>
+                  <Link to={`/archive/${selected.id}`} className="kc-link">
+                    打开档案 →
+                  </Link>
+                </>
+              ) : (
+                <p className="kc-map-note">点地图上的节点，这里显示它的编号与摘要。</p>
+              )}
+            </div>
+
+            <div className="kc-index-stats">
+              <div className="kc-stat">
+                <p className="kc-stat-label">已探索 / EXPLORED</p>
+                <p className="kc-stat-value">{stories.length}</p>
+                <p className="kc-stat-note">则怪谈已落坐标</p>
+              </div>
+              <div className="kc-stat">
+                <p className="kc-stat-label">关系 / RELATIONS</p>
+                <p className="kc-stat-value">{relations.length}</p>
+                <p className="kc-stat-note">条连线</p>
+              </div>
+              <div className="kc-stat">
+                <p className="kc-stat-label">AI 创作 / AI</p>
+                <p className="kc-stat-value">{aiCount}</p>
+                <p className="kc-stat-note">篇带空心环</p>
+              </div>
+              <div className="kc-stat">
+                <p className="kc-stat-label">未连线 / ISOLATED</p>
+                <p className="kc-stat-value">{isolated}</p>
+                <p className="kc-stat-note">篇没有连边</p>
+              </div>
+            </div>
+
+            <div className="kc-panel">
+              <p className="kc-panel-h">图例 / LEGEND</p>
+              <div className="kc-legend-row">
+                <span className="kc-legend-swatch" style={{ backgroundColor: '#0a0a0a' }} />
+                纯黑 = 已探索（核心，反复走过）
+              </div>
+              <div className="kc-legend-row">
+                <span className="kc-legend-swatch" style={{ backgroundColor: '#242424' }} />
+                深黑 = 已探索（常去）
+              </div>
+              <div className="kc-legend-row">
+                <span className="kc-legend-swatch" style={{ backgroundColor: '#474747' }} />
+                灰黑 = 已探索（偶尔经过）
+              </div>
+              <div className="kc-legend-row">
+                <span
+                  className="kc-legend-swatch kc-legend-paper"
+                  style={{ backgroundColor: '#e9e7e1' }}
+                />
+                白色 = 未探索
+              </div>
+              <div className="kc-legend-row">
+                <span className="kc-legend-dot" />
+                一个怪谈，越大关系越多
+              </div>
+              <div className="kc-legend-row">
+                <span className="kc-legend-dot kc-legend-dot-ai" />
+                加空心环的是 AI 创作
+              </div>
+              <div className="kc-legend-row">
+                <span className="kc-legend-code">KC-0001</span>
+                节点编号，与首页档案索引一致
+              </div>
+            </div>
+
+            {/*
+              这里刻意不放"本次为 N 篇补了位置"这类一次性提示：
+              它只在首次进入时出现，会让"刷新前后截图一致"变成不成立。
+              首次补位的数量改在验证文档里记录，不进画面。
+            */}
+            <div className="kc-panel">
+              <p className="kc-panel-h">坐标说明 / NOTES</p>
+              <p className="kc-map-note">
+                坐标存在数据层里（{repository.mapStorageNote()}）。地图只读取怪谈，不改它们。
+                同一批怪谈，坐标算一次就固定下来，之后每次进来都是同一张图。
+              </p>
+              <Link to="/graph" className="kc-link">
+                看关系图谱 →
+              </Link>
+            </div>
+          </aside>
+        </div>
+      </RetroWindow>
+
+      <ModeBanner />
+    </div>
   )
 }
