@@ -113,7 +113,12 @@ export default function ArchivePage() {
           </div>
         )}
 
-        {stories.length > 0 && (
+        {/*
+          缺令牌时不渲染列表：store 里可能还留着上一次成功读取的数据，
+          把它和「需要访问令牌」并排显示，会让人以为这些条目现在还能删能改，
+          点下去照样 401。
+        */}
+        {stories.length > 0 && !errorNeedsToken && (
           <div className="kc-dir">
             <div className="kc-dir-head" aria-hidden="true">
               <span className="kc-dir-no">编号</span>
@@ -168,7 +173,7 @@ export default function ArchivePage() {
           </div>
         )}
 
-        {stories.length > 0 && (
+        {stories.length > 0 && !errorNeedsToken && (
           <p className="kc-stat-note" style={{ marginTop: 8 }}>
             共 {stories.length} 则
             {filterActive ? '（当前筛选条件下）' : ''}。编号与探索地图上的节点编号一致。
