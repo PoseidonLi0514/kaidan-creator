@@ -88,10 +88,24 @@ export default function ArchivePage() {
 
         {loading && stories.length === 0 && <p className="kc-empty">读取中…</p>}
 
+        {/*
+          空态与首页保持同一形态：一句说明 + 一个真实的导入入口。
+          工具栏那颗按钮在页面上方，空态区域自己也需要落点，
+          所以这里复用 ImportPanel 的同一套流程，不另建页面。
+        */}
         {!loading && stories.length === 0 && !error && (
-          <div className="kc-panel">
+          <div className="kc-empty-block">
+            <p className="kc-empty-block-h">导入第一则怪谈 / FIRST RECORD</p>
             <p className="kc-empty">档案还是空的。</p>
-            <p className="kc-stat-note">点「导入怪谈」放一篇 .txt 或 .md 进来，刷新页面后它仍然在。</p>
+            <p className="kc-stat-note">
+              放一篇 .txt 或 .md 进来，刷新页面后它仍然在。
+            </p>
+            <div className="kc-empty-block-act">
+              <ImportPanel
+                onImported={(id) => navigate(`/archive/${id}`)}
+                label="导入第一则怪谈"
+              />
+            </div>
           </div>
         )}
 

@@ -54,6 +54,20 @@ const MIN_NODE_DIST = 96
 /* 标签字体：终端风格等宽栈，中文回退与全站一致 */
 const LABEL_FONT = "11px ui-monospace, Consolas, 'Microsoft YaHei', monospace"
 
+/*
+ * 窄屏标签预算。
+ *
+ * 画布宽度小于 NARROW_WIDTH 时，全量标签必然互相压字：一张 KC-0001 要 60px 宽，
+ * 340px 的画布塞不下八张，避让算法只能把它们一张张丢掉，最后剩下的位置也很随机。
+ * 窄屏只画"选中节点 + 它的邻接节点"，其余节点只留圆点；
+ * 还没有选中时退化为度数最高的 NARROW_LABEL_FALLBACK 个，
+ * 免得整张图一个编号都读不到。
+ *
+ * 这里只决定"给谁画标签"，坐标生成、等值线、避让规则都没变。
+ */
+const NARROW_WIDTH = 640
+const NARROW_LABEL_FALLBACK = 3
+
 const PAPER = '#e9e7e1'
 const INK = '#0a0a0a'
 const PAPER_TEXT = '#3f3f46'
@@ -361,6 +375,31 @@ function drawMap(
   ctx.textAlign = 'left'
   ctx.textBaseline = 'middle'
 
+  /*
+   * 窄屏下哪些节点配得上标签。
+   *
+   * 有选中节点：它自己 + 与它相邻的节点（"它在哪儿、跟谁连着"两件事都能读出来）。
+   * 没有选中：按度数取前 NARROW_LABEL_FALLBACK 个，度数相同按 storyId 升序，
+   * 和下面的避让顺序同一套比较，保证结果确定。
+   * 宽屏直接返回 null，表示"全都画"，走原路径。
+   */
+  const labelBudget: Set<string> | null = (() => {
+    if (width >= NARROW_WIDTH) return null
+    if (selectedId) {
+      const near = new Set<string>([selectedId])
+      for (const r of relationEdges) {
+        if (r.fromStoryId === selectedId) near.add(r.toStoryId)
+        if (r.toStoryId === selectedId) near.add(r.fromStoryId)
+      }
+      return near
+    }
+    const top = [...positions]
+      .map((p) => ({ id: p.storyId, deg: degree.get(p.storyId) ?? 0 }))
+      .sort((a, b) => (a.deg !== b.deg ? b.deg - a.deg : a.id < b.id ? -1 : 1))
+      .slice(0, NARROW_LABEL_FALLBACK)
+    return new Set(top.map((t) => t.id))
+  })()
+
   interface Placed {
     p: MapPosition
     story: Story
@@ -369,6 +408,8 @@ function drawMap(
     dark: boolean
     label: string
     box: { x: number; y: number; w: number; h: number } | null
+    /** 窄屏预算内的节点才画标签，其余只留圆点 */
+    wantsLabel: boolean
   }
 
   const placed: Placed[] = []
@@ -386,11 +427,18 @@ function drawMap(
       // 节点标签用档案编号（KC-0001 这类），标题由点击后的详情面板给出
       label: codes.get(story.id) ?? story.title.slice(0, 8),
       box: null,
+      wantsLabel: labelBudget === null || labelBudget.has(p.storyId),
     })
   }
 
-  // 度数高的先占位置，避免"关系多的点反而没名字"
+  /*
+   * 度数高的先占位置，避免"关系多的点反而没名字"。
+   * 窄屏多一档前置条件：预算内的（选中节点与邻接节点）先占，
+   * 否则它们可能被预算外的点挤掉——而预算外的点本来就不画标签，
+   * 占位纯属浪费。宽屏预算为 null，这一档不生效，顺序与旧版完全一致。
+   */
   placed.sort((a, b) => {
+    if (a.wantsLabel !== b.wantsLabel) return a.wantsLabel ? -1 : 1
     const da = degree.get(a.p.storyId) ?? 0
     const db = degree.get(b.p.storyId) ?? 0
     if (da !== db) return db - da
@@ -413,6 +461,8 @@ function drawMap(
     })
 
   for (const item of placed) {
+    // 窄屏预算外的节点：不量文字、不占位，只留圆点
+    if (!item.wantsLabel) continue
     const tw = ctx.measureText(item.label).width
     const boxW = tw + PAD_X * 2
     const { x, y, r } = { x: item.pt.x, y: item.pt.y, r: item.r }

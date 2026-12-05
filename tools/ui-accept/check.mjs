@@ -433,18 +433,26 @@ class PageSession {
     return false
   }
 
-  /** DOM 内容指纹连续两次相同 → 认为渲染稳定（对付 React 分批渲染与 lazy chunk）。 */
-  async waitDomStable(timeoutMs, intervalMs = 150) {
+  /**
+   * DOM 内容指纹保持不变达 holdMs → 认为渲染稳定（对付 React 分批渲染与 lazy chunk）。
+   *
+   * 早先只要求"连续两次相同"，实测会漏：页面先渲染出一帧稳定的中间态
+   * （例如列表还在「读取中…」），指纹稳定了但数据还没到，截图就拍到半成品，
+   * 刷新前后自然对不上。改成要求同一指纹持续 holdMs，中间任何变化都重置计时。
+   */
+  async waitDomStable(timeoutMs, intervalMs = 150, holdMs = 900) {
     const start = Date.now()
     let prev = null
+    let stableSince = 0
     while (Date.now() - start < timeoutMs) {
       const probe = await this.probe()
       const fp = probe.rootChildren + '|' + probe.textLength + '|' + probe.bodyLength
-      if (fp === prev && probe.textLength > 0) {
-        await sleep(200)
+      if (fp !== prev) {
+        prev = fp
+        stableSince = Date.now()
+      } else if (probe.textLength > 0 && Date.now() - stableSince >= holdMs) {
         return true
       }
-      prev = fp
       await sleep(intervalMs)
     }
     return false

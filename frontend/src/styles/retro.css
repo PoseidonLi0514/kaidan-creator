@@ -319,6 +319,27 @@ body {
   overflow-wrap: anywhere;
 }
 
+/*
+ * 禁用态。
+ *
+ * React95 的 Button 对 :disabled 只做了一件事：把文字换成
+ * materialTextDisabled —— 而这个 token 在上面已经指向 --text-muted，
+ * 于是文字早就是灰的，边框、底色、光标却和可用时一模一样，
+ * 整颗按钮看着"能点"，点下去没反应，用户会以为界面卡住。
+ *
+ * 这里把三样一起改掉，不改任何 token：
+ * - 底色从 --bg-window 压到 --bg-panel，比窗口底色更暗，看上去是"凹进去的死块"
+ * - 边框去掉 --line-light 亮边、整体降到 --line 一档，立体感消失，对比降下来
+ * - 光标回到默认
+ * 文字用 --text-muted（与 token 定义一致，不另调灰阶）。
+ */
+.kc-btn:disabled {
+  background-color: var(--bg-panel);
+  color: var(--text-muted);
+  box-shadow: inset 0 0 0 1px var(--line), 0 0 0 1px var(--line);
+  cursor: default;
+}
+
 .kc-input {
   min-width: 0;
   box-sizing: border-box;
@@ -430,6 +451,43 @@ body {
   margin: 0;
   color: var(--text-muted);
   font-size: 12px;
+}
+
+/*
+ * 空态入口块。
+ *
+ * 只留一行"档案还是空的"时，下面是一大片空白，用户不知道下一步该点哪里。
+ * 这里给空态一个明确的落点：虚线框 + 一句说明 + 导入按钮本身。
+ * 虚线而不是实线，是为了和真正的面板（.kc-panel 实线）区分开 ——
+ * 这块只是引导，不是一条记录。
+ */
+.kc-empty-block {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+  margin-top: 4px;
+  padding: 10px 12px;
+  background-color: var(--bg-panel);
+  border: 1px dashed var(--line);
+}
+
+.kc-empty-block-h {
+  margin: 0;
+  color: var(--text-main);
+  font-family: var(--kc-font-mono);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+}
+
+.kc-empty-block-act {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin-top: 2px;
 }
 
 /* ---------- 工具条（检索 / 筛选 / 地图操作） ---------- */

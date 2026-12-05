@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import ImportPanel from '../components/ImportPanel'
 import ModeBanner from '../components/ModeBanner'
 import RetroButton from '../components/retro/RetroButton'
 import RetroInput from '../components/retro/RetroInput'
@@ -171,8 +172,25 @@ export default function HomePage() {
       <RetroWindow title="最近记录 / RECENT">
         {error && <p className="kc-empty">读取失败：{error}</p>}
         {!error && loading && stories.length === 0 && <p className="kc-empty">读取中…</p>}
+        {/*
+          空态不再只留一行字。
+          下面的空白留给一个明确的落点：复用 ImportPanel 的完整导入流程
+          （选文件 / 粘贴 / 预览 / 确认），不另建页面、不另写一套解析。
+        */}
         {!error && !loading && recent.length === 0 && (
-          <p className="kc-empty">档案还是空的。去 ARCHIVE 导入一篇 .txt 或 .md。</p>
+          <div className="kc-empty-block">
+            <p className="kc-empty-block-h">导入第一则怪谈 / FIRST RECORD</p>
+            <p className="kc-empty">档案还是空的。</p>
+            <p className="kc-stat-note">
+              放一篇 .txt 或 .md 进来，它会成为档案里的第一则，也会出现在探索地图上。
+            </p>
+            <div className="kc-empty-block-act">
+              <ImportPanel
+                onImported={(id) => navigate(`/archive/${id}`)}
+                label="导入第一则怪谈"
+              />
+            </div>
+          </div>
         )}
         {recent.length > 0 && (
           <ul className="kc-recent-list">

@@ -7,9 +7,17 @@ import { isDemoMode } from '../data'
 
 interface Props {
   onImported: (id: string) => void
+  /**
+   * 未展开时那颗按钮上的字。
+   *
+   * 空态里希望它写「导入第一则怪谈」，工具栏里希望写「导入怪谈」，
+   * 而流程（选文件 / 粘贴 / 预览 / 确认）完全一样，所以只把标题传进来，
+   * 不给空态另写一套导入。
+   */
+  label?: string
 }
 
-export default function ImportPanel({ onImported }: Props) {
+export default function ImportPanel({ onImported, label = '导入怪谈' }: Props) {
   const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -85,7 +93,7 @@ export default function ImportPanel({ onImported }: Props) {
 
   if (!open) {
     return (
-      <RetroButton onClick={() => setOpen(true)}>导入怪谈</RetroButton>
+      <RetroButton onClick={() => setOpen(true)}>{label}</RetroButton>
     )
   }
 
