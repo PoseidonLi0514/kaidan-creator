@@ -291,7 +291,7 @@ export default function CreatePage() {
       ? [{ code: '000', text: '正在读取 AI 配置…', tone: 'dim' }]
       : !configured
         ? [
-            { code: '503', text: '未连接后端：还没有配置模型密钥', tone: 'err' },
+            { code: '503', text: '未配置模型密钥', tone: 'err' },
             { code: '---', text: '在 backend/.env 填 OPENAI_API_KEY 后重启后端，再来设置页测试连接。', tone: 'dim' },
           ]
         : [
@@ -542,7 +542,7 @@ export default function CreatePage() {
             <p className="kc-panel-h">终端说明 / NOTES</p>
             <p className="kc-map-note">
               · 左边是终端，生成结果按行打出来，接收中末尾有光标。
-              <br />· 状态码来自真实响应：200 连接成功、201 已保存、503 未连接后端。
+              <br />· 状态码来自真实响应：200 连接成功、201 已保存、503 未配置密钥或未连接后端。
               <br />· 没接后端时不产出任何文本，也不给假的成功提示。
             </p>
           </div>
