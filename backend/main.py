@@ -12,6 +12,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from app.auth import ApiTokenMiddleware
 from app.config import settings
 from app.errors import (
     AppError,
@@ -29,6 +30,12 @@ app = FastAPI(
     docs_url="/api/docs",
     openapi_url="/api/openapi.json",
 )
+
+# 鉴权先加、CORS 后加：Starlette 的 add_middleware 是插到列表最前面，后加的在更外层。
+# 这样 CORS 在最外层，401 响应也会带上 access-control-allow-origin，
+# 浏览器能读到状态码，而不是把 401 报成跨域错误。
+# OPTIONS 预检由最外层 CORS 直接应答，不会进鉴权。
+app.add_middleware(ApiTokenMiddleware)
 
 app.add_middleware(
     CORSMiddleware,
@@ -48,10 +55,12 @@ def _ensure_tables() -> None:
     """阶段 C：直接建表。阶段 D 引入迁移后再换成 Alembic。"""
     Base.metadata.create_all(bind=engine)
     logging.getLogger("uvicorn.error").info(
-        "kaidan backend ready | db=%s | cors=%s | ai_key=%s",
+        "kaidan backend ready | db=%s | cors=%s | ai_key=%s | api_auth=%s",
         settings.sqlite_file,
         ",".join(settings.cors_origin_list) or "(none)",
         "configured" if settings.openai_api_key.strip() else "not-configured",
+        # 只报开关状态，绝不报 token 本身
+        "enabled" if settings.api_token.strip() else "disabled",
     )
 
 

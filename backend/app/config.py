@@ -33,6 +33,12 @@ class Settings(BaseSettings):
     # 允许跨域的前端地址，逗号分隔
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
 
+    # ---- 接口鉴权（可选）----
+    # 留空 = 关闭鉴权，所有接口行为与本机开发时完全一致。
+    # 填了 = /api/* 必须带 Authorization: Bearer <API_TOKEN>，/api/health 与 OPTIONS 预检例外。
+    # 值只从这里读，不回传前端、不写日志。
+    api_token: str = ""
+
     # OpenAI 兼容接口配置（阶段 D 才会真正使用）
     openai_api_key: str = ""
     openai_base_url: str = "https://api.openai.com/v1"
