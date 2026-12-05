@@ -12,6 +12,7 @@ import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import ModeBanner from '../components/ModeBanner'
+import TokenRequired from '../components/TokenRequired'
 import RetroButton from '../components/retro/RetroButton'
 import RetroWindow from '../components/retro/RetroWindow'
 import {
@@ -24,7 +25,7 @@ import {
   type ConflictPolicy,
   type ImportReport,
 } from '../data/backup'
-import { repository } from '../data'
+import { isUnauthorizedError, repository } from '../data'
 
 function fmtCount(n: number): string {
   return `${n} 条`
@@ -33,6 +34,8 @@ function fmtCount(n: number): string {
 export default function DataPage() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  /* 导出/导入/清空三件事失败时，都可能只是「没填令牌」，这时给的是入口而不是报错 */
+  const [needsToken, setNeedsToken] = useState(false)
 
   /* 导出 */
   const [exportDone, setExportDone] = useState<string | null>(null)
@@ -53,6 +56,7 @@ export default function DataPage() {
   async function doExport() {
     setBusy(true)
     setError(null)
+    setNeedsToken(false)
     setExportDone(null)
     try {
       const data = await buildBackup()
@@ -62,6 +66,7 @@ export default function DataPage() {
       )
     } catch (err) {
       setError(`导出失败：${(err as Error).message}`)
+      setNeedsToken(isUnauthorizedError(err))
     } finally {
       setBusy(false)
     }
@@ -72,6 +77,7 @@ export default function DataPage() {
     setIssues([])
     setReport(null)
     setError(null)
+    setNeedsToken(false)
     if (!file) return
     let raw: unknown
     try {
@@ -92,6 +98,7 @@ export default function DataPage() {
     if (!pending) return
     setImporting(true)
     setError(null)
+    setNeedsToken(false)
     setReport(null)
     try {
       setReport(await applyBackup(pending, policy))
@@ -99,6 +106,7 @@ export default function DataPage() {
       if (fileInputRef.current) fileInputRef.current.value = ''
     } catch (err) {
       setError(`导入失败：${(err as Error).message}`)
+      setNeedsToken(isUnauthorizedError(err))
     } finally {
       setImporting(false)
     }
@@ -107,6 +115,7 @@ export default function DataPage() {
   async function doClear() {
     setBusy(true)
     setError(null)
+    setNeedsToken(false)
     try {
       const stories = await repository.listStories({})
       for (const s of stories) {
@@ -118,6 +127,7 @@ export default function DataPage() {
       setClearAck(false)
     } catch (err) {
       setError(`清空失败：${(err as Error).message}`)
+      setNeedsToken(isUnauthorizedError(err))
     } finally {
       setBusy(false)
     }
@@ -135,7 +145,8 @@ export default function DataPage() {
           </span>
         </nav>
 
-        {error && (
+        {error && needsToken && <TokenRequired where="数据管理" />}
+        {error && !needsToken && (
           <p className="kc-panel" style={{ marginTop: 6, color: 'var(--accent-red)' }}>
             {error}
           </p>

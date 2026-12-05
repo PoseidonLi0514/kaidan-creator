@@ -6,6 +6,7 @@
  * 2. 密钥永远不经过前端。这里只发请求，不存 Key、不读 Key、不在日志里打印。
  */
 
+import { AUTH_ERROR_CODE, AUTH_REQUIRED_MESSAGE, authHeader } from './apiToken'
 import { API_BASE } from './config'
 import { DataError } from './types'
 import type { ElementKind } from '../types/domain'
@@ -81,9 +82,11 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   if (isDemoMode) throw aiUnavailable()
   const res = await fetch(apiUrl(path), {
     ...init,
-    headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
+    // 设置页读 /api/settings/ai 也走这里，所以同一枚令牌要带上，否则填完令牌这页还是 401。
+    headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}), ...authHeader() },
   })
   if (!res.ok) {
+    if (res.status === 401) throw new DataError(AUTH_REQUIRED_MESSAGE, AUTH_ERROR_CODE, 401)
     let code = `http_${res.status}`
     let message = `请求失败（${res.status}）`
     try {
@@ -271,7 +274,7 @@ export function generateStory(input: GenerateInput): GenerationHandle {
     try {
       const res = await fetch(apiUrl('/generate'), {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...authHeader() },
         body: JSON.stringify({
           mode: input.mode,
           story_ids: input.storyIds ?? [],
@@ -283,6 +286,12 @@ export function generateStory(input: GenerateInput): GenerationHandle {
       })
 
       if (!res.ok || !res.body) {
+        if (res.status === 401) {
+          const err = new DataError(AUTH_REQUIRED_MESSAGE, AUTH_ERROR_CODE, 401)
+          errorFns.forEach((fn) => fn(err))
+          rejectMeta(err)
+          return ''
+        }
         let code = `http_${res.status}`
         let message = `生成失败（${res.status}）`
         try {

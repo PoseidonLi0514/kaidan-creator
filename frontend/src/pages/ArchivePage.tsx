@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import ImportPanel from '../components/ImportPanel'
 import ModeBanner from '../components/ModeBanner'
+import TokenRequired from '../components/TokenRequired'
 import RetroButton from '../components/retro/RetroButton'
 import RetroInput from '../components/retro/RetroInput'
 import RetroWindow from '../components/retro/RetroWindow'
@@ -38,6 +39,7 @@ export default function ArchivePage() {
   const stories = useAppStore((s) => s.stories)
   const loading = useAppStore((s) => s.loading)
   const error = useAppStore((s) => s.error)
+  const errorNeedsToken = useAppStore((s) => s.errorNeedsToken)
   const filter = useAppStore((s) => s.filter)
   const setFilter = useAppStore((s) => s.setFilter)
   const loadStories = useAppStore((s) => s.loadStories)
@@ -84,7 +86,9 @@ export default function ArchivePage() {
           <ImportPanel onImported={(id) => navigate(`/archive/${id}`)} />
         </div>
 
-        {error && <p className="kc-panel">读取失败：{error}</p>}
+        {/* 401 单独成块：给的是「去设置页」的落点，不是一句读不懂的报错 */}
+        {error && errorNeedsToken && <TokenRequired where="档案馆" />}
+        {error && !errorNeedsToken && <p className="kc-panel">读取失败：{error}</p>}
 
         {loading && stories.length === 0 && <p className="kc-empty">读取中…</p>}
 

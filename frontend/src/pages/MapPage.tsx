@@ -25,9 +25,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import ModeBanner from '../components/ModeBanner'
+import TokenRequired from '../components/TokenRequired'
 import RetroButton from '../components/retro/RetroButton'
 import RetroWindow from '../components/retro/RetroWindow'
-import { repository, type MapPosition } from '../data'
+import { isUnauthorizedError, repository, type MapPosition } from '../data'
 import { contourField } from '../lib/contour'
 import { computeDeterministicLayout, hashUnit, normalizeLayout } from '../lib/graphLayout'
 import { storyCodes } from '../lib/storyCode'
@@ -597,6 +598,8 @@ export default function MapPage() {
   const [positions, setPositions] = useState<MapPosition[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  /* 这次失败是不是「没令牌」。错令牌和网络错误要分开说，用户才知道下一步做什么。 */
+  const [needsToken, setNeedsToken] = useState(false)
   const [size, setSize] = useState<Size>({ w: 0, h: 0 })
   const [pan, setPan] = useState<PanState | null>(null)
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -649,6 +652,7 @@ export default function MapPage() {
       } catch (err) {
         if (!alive) return
         setError(err instanceof Error ? err.message : String(err))
+        setNeedsToken(isUnauthorizedError(err))
         setLoading(false)
       }
     })()
@@ -854,8 +858,10 @@ export default function MapPage() {
         setRelations(r)
         setPositions(res.positions)
         setError(null)
+        setNeedsToken(false)
       } catch (err) {
         setError(err instanceof Error ? err.message : String(err))
+        setNeedsToken(isUnauthorizedError(err))
       } finally {
         setLoading(false)
       }
@@ -871,7 +877,15 @@ export default function MapPage() {
 
   if (loading) return <p className="kc-empty">读取中…</p>
   if (error) {
-    return <p className="kc-panel">地图读取失败：{error}</p>
+    return (
+      <div className="kc-index">
+        {needsToken ? (
+          <TokenRequired where="探索地图" />
+        ) : (
+          <p className="kc-panel">地图读取失败：{error}</p>
+        )}
+      </div>
+    )
   }
 
   return (

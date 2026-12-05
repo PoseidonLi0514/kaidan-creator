@@ -38,6 +38,7 @@ import type {
   StorySourceType,
 } from '../types/domain'
 import { API_BASE, BACKEND_MODE_LABEL, apiUrl } from './config'
+import { AUTH_ERROR_CODE, AUTH_REQUIRED_MESSAGE, authHeader } from './apiToken'
 
 /* ---------- wire 类型（后端 JSON 形状） ---------- */
 
@@ -139,6 +140,8 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
       headers: {
         'Content-Type': 'application/json',
         ...(init.headers ?? {}),
+        // 令牌为空时展开成空对象，请求和以前一模一样（后端没开鉴权时就是这个状态）。
+        ...authHeader(),
       },
     })
   } catch (err) {
@@ -161,6 +164,14 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   }
 
   if (!res.ok) {
+    /*
+     * 401 单独归类：它不是「网络坏了」，也不是后端业务报错，而是这台标签页还没填令牌。
+     * 文案统一换成能照着做的一句话，并把 code 固定在 unauthorized 上，
+     * 页面据此渲染「去设置页」的入口（见 components/TokenRequired.tsx）。
+     */
+    if (res.status === 401) {
+      throw new DataError(AUTH_REQUIRED_MESSAGE, AUTH_ERROR_CODE, 401)
+    }
     const body = payload as { code?: string; message?: string } | null
     throw new DataError(
       body?.message ?? `后端返回 ${res.status}`,

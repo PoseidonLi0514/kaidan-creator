@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import AiPanel from '../components/AiPanel'
 import ModeBanner from '../components/ModeBanner'
+import TokenRequired from '../components/TokenRequired'
 import RetroButton from '../components/retro/RetroButton'
 import RetroInput from '../components/retro/RetroInput'
 import RetroWindow from '../components/retro/RetroWindow'
@@ -77,6 +78,7 @@ export default function StoryDetailPage() {
   const relatedStories = useAppStore((s) => s.relatedStories)
   const loading = useAppStore((s) => s.detailLoading)
   const error = useAppStore((s) => s.detailError)
+  const errorNeedsToken = useAppStore((s) => s.detailNeedsToken)
   const loadStory = useAppStore((s) => s.loadStory)
   const clearDetail = useAppStore((s) => s.clearDetail)
   const addElement = useAppStore((s) => s.addElement)
@@ -113,7 +115,11 @@ export default function StoryDetailPage() {
     return (
       <div className="kc-index">
         <RetroWindow title="档案详情 / RECORD">
-          <p className="kc-panel">读取失败：{error}</p>
+          {errorNeedsToken ? (
+            <TokenRequired where="这则档案" />
+          ) : (
+            <p className="kc-panel">读取失败：{error}</p>
+          )}
           <Link to="/archive" className="kc-link">
             返回档案馆 →
           </Link>

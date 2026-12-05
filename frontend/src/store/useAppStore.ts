@@ -1,5 +1,11 @@
 import { create } from 'zustand'
-import { repository, isDemoMode, type DataError, type StoryFilter } from '../data'
+import {
+  repository,
+  isDemoMode,
+  isUnauthorizedError,
+  type DataError,
+  type StoryFilter,
+} from '../data'
 import type { Story, StoryElement, StoryRelation, StorySourceType } from '../types/domain'
 
 export type BackendStatus = 'unknown' | 'connected' | 'disconnected'
@@ -14,6 +20,12 @@ interface ArchiveState {
   stories: Story[]
   loading: boolean
   error: string | null
+  /**
+   * 这次失败是不是「缺令牌」。
+   * error 只有一句给人看的话，页面还要据此渲染「去设置页」的入口，所以单独留一个标记，
+   * 不靠字符串匹配——文案改一个字就失灵的判断不值得留着。
+   */
+  errorNeedsToken: boolean
   filter: StoryFilter
   setFilter: (patch: Partial<StoryFilter>) => void
   loadStories: () => Promise<void>
@@ -34,6 +46,8 @@ interface ArchiveState {
   relatedStories: Story[]
   detailLoading: boolean
   detailError: string | null
+  /** 同 errorNeedsToken，用于详情页 */
+  detailNeedsToken: boolean
   loadStory: (id: string) => Promise<void>
   /** 静默重载：拉最新数据但不先清空当前内容，用于解析/编辑后刷新，避免页面闪断 */
   refreshStory: (id: string) => Promise<void>
@@ -68,6 +82,7 @@ export const useAppStore = create<ArchiveState>((set, get) => ({
   stories: [],
   loading: false,
   error: null,
+  errorNeedsToken: false,
   filter: { query: '', sourceType: 'all' },
 
   setFilter: (patch) => {
@@ -76,12 +91,12 @@ export const useAppStore = create<ArchiveState>((set, get) => ({
   },
 
   loadStories: async () => {
-    set({ loading: true, error: null })
+    set({ loading: true, error: null, errorNeedsToken: false })
     try {
       const stories = await repository.listStories(get().filter)
       set({ stories, loading: false })
     } catch (err) {
-      set({ loading: false, error: errorText(err) })
+      set({ loading: false, error: errorText(err), errorNeedsToken: isUnauthorizedError(err) })
     }
   },
 
@@ -109,9 +124,18 @@ export const useAppStore = create<ArchiveState>((set, get) => ({
   relatedStories: [],
   detailLoading: false,
   detailError: null,
+  detailNeedsToken: false,
 
   loadStory: async (id) => {
-    set({ detailLoading: true, detailError: null, current: null, elements: [], relations: [], relatedStories: [] })
+    set({
+      detailLoading: true,
+      detailError: null,
+      detailNeedsToken: false,
+      current: null,
+      elements: [],
+      relations: [],
+      relatedStories: [],
+    })
     try {
       const story = await repository.getStory(id)
       if (!story) {
@@ -137,7 +161,7 @@ export const useAppStore = create<ArchiveState>((set, get) => ({
         detailLoading: false,
       })
     } catch (err) {
-      set({ detailLoading: false, detailError: errorText(err) })
+      set({ detailLoading: false, detailError: errorText(err), detailNeedsToken: isUnauthorizedError(err) })
     }
   },
 
@@ -165,7 +189,14 @@ export const useAppStore = create<ArchiveState>((set, get) => ({
   },
 
   clearDetail: () =>
-    set({ current: null, elements: [], relations: [], relatedStories: [], detailError: null }),
+    set({
+      current: null,
+      elements: [],
+      relations: [],
+      relatedStories: [],
+      detailError: null,
+      detailNeedsToken: false,
+    }),
 
   addElement: async (input) => {
     const story = get().current

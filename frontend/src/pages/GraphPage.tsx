@@ -26,7 +26,8 @@ import '@xyflow/react/dist/style.css'
 import ModeBanner from '../components/ModeBanner'
 import RetroWindow from '../components/retro/RetroWindow'
 import StoryNodeCard from '../components/StoryNodeCard'
-import { isDemoMode, repository } from '../data'
+import TokenRequired from '../components/TokenRequired'
+import { isDemoMode, isUnauthorizedError, repository } from '../data'
 import { computeDeterministicLayout, resolveOverlaps } from '../lib/graphLayout'
 import { storyCodes } from '../lib/storyCode'
 import {
@@ -178,6 +179,7 @@ function GraphInner() {
   const [relations, setRelations] = useState<StoryRelation[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [needsToken, setNeedsToken] = useState(false)
 
   const [selectedNode, setSelectedNode] = useState<Story | null>(null)
   const [selectedEdge, setSelectedEdge] = useState<StoryRelation | null>(null)
@@ -201,6 +203,7 @@ function GraphInner() {
       } catch (err) {
         if (!alive) return
         setError(err instanceof Error ? err.message : String(err))
+        setNeedsToken(isUnauthorizedError(err))
         setLoading(false)
       }
     })()
@@ -404,7 +407,15 @@ function GraphInner() {
 
   if (loading) return <p className="kc-empty">读取中…</p>
   if (error) {
-    return <p className="kc-panel">图谱读取失败：{error}</p>
+    return (
+      <div className="kc-index">
+        {needsToken ? (
+          <TokenRequired where="关系图谱" />
+        ) : (
+          <p className="kc-panel">图谱读取失败：{error}</p>
+        )}
+      </div>
+    )
   }
 
   if (stories.length === 0) {

@@ -15,7 +15,17 @@ import {
   type AiSettings,
   type TestConnectionResult,
 } from '../data/aiClient'
-import { apiBase, isDemoMode, repository } from '../data'
+import {
+  apiBase,
+  clearApiToken,
+  isDemoMode,
+  isUnauthorizedError,
+  maskApiToken,
+  readApiToken,
+  repository,
+  saveApiToken,
+} from '../data'
+import TokenRequired from '../components/TokenRequired'
 import RetroButton from '../components/retro/RetroButton'
 import RetroInput from '../components/retro/RetroInput'
 import RetroWindow from '../components/retro/RetroWindow'
@@ -27,6 +37,20 @@ export default function SettingsPage() {
   const [saving, setSaving] = useState(false)
   const [testing, setTesting] = useState(false)
   const [testResult, setTestResult] = useState<TestConnectionResult | null>(null)
+
+  /*
+   * 访问令牌。
+   *
+   * 只存在当前标签页的 sessionStorage 里（键 kaidan.apiToken），不进 localStorage、
+   * 不进 URL、不进构建产物。输入框永远从空白开始，已经存下的值只用掩码露前 4 位，
+   * 页面上不出现完整令牌 —— 截图、录屏、共享屏幕时都不会泄漏。
+   */
+  const [tokenDraft, setTokenDraft] = useState('')
+  const [savedToken, setSavedToken] = useState(() => readApiToken())
+  const [tokenNote, setTokenNote] = useState<string | null>(null)
+  const [tokenNoteIsError, setTokenNoteIsError] = useState(false)
+  /** 本页自己的请求（读 AI 配置、测试连接）是不是因为没令牌才失败的 */
+  const [needsToken, setNeedsToken] = useState(false)
 
   const [baseUrl, setBaseUrl] = useState('')
   const [model, setModel] = useState('')
@@ -43,12 +67,50 @@ export default function SettingsPage() {
     setTimeoutSeconds(String(s.timeoutSeconds))
   }
 
+  /* 重试计数只用来重跑下面那个 effect：填完令牌不用整页刷新 */
+  const [reloadKey, setReloadKey] = useState(0)
+
   useEffect(() => {
     if (isDemoMode) return
     getAiSettings()
       .then(apply)
-      .catch((err: Error) => setError(err.message))
-  }, [])
+      .catch((err: Error) => {
+        setError(err.message)
+        setNeedsToken(isUnauthorizedError(err))
+      })
+  }, [reloadKey])
+
+  function retryRead() {
+    setError(null)
+    setNeedsToken(false)
+    setReloadKey((n) => n + 1)
+  }
+
+  function onSaveToken() {
+    const ok = saveApiToken(tokenDraft)
+    if (!ok) {
+      setTokenNote('这个浏览器不允许写 sessionStorage，令牌没有存进去。')
+      setTokenNoteIsError(true)
+      return
+    }
+    const next = readApiToken()
+    setSavedToken(next)
+    setTokenDraft('')
+    setTokenNoteIsError(false)
+    setTokenNote(
+      next
+        ? '已保存到当前标签页。刷新本页（或去其他页面）后，请求就会带上它。'
+        : '已清除。这个标签页之后的请求不再带令牌。',
+    )
+  }
+
+  function onClearToken() {
+    clearApiToken()
+    setSavedToken('')
+    setTokenDraft('')
+    setTokenNoteIsError(false)
+    setTokenNote('已清除。这个标签页之后的请求不再带令牌。')
+  }
 
   async function save() {
     setSaving(true)
@@ -66,6 +128,7 @@ export default function SettingsPage() {
       setNotice('已保存。设置立即生效，不需要重启后端。')
     } catch (err) {
       setError((err as Error).message)
+      setNeedsToken(isUnauthorizedError(err))
     } finally {
       setSaving(false)
     }
@@ -79,6 +142,7 @@ export default function SettingsPage() {
       setTestResult(await testConnection())
     } catch (err) {
       setError((err as Error).message)
+      setNeedsToken(isUnauthorizedError(err))
     } finally {
       setTesting(false)
     }
@@ -135,6 +199,61 @@ export default function SettingsPage() {
           </p>
         </div>
 
+        {/*
+          访问令牌。刻意放在 settings && 之外：
+          没填令牌时后面的请求全都 401，这个区块要是也藏在 settings 里面，就没人能填了。
+        */}
+        <div className="kc-panel" style={{ marginTop: 6 }}>
+          <p className="kc-panel-h">访问令牌 / ACCESS TOKEN</p>
+          <p className="kc-toolbar" style={{ justifyContent: 'space-between' }}>
+            <span className="kc-map-note">
+              {savedToken ? maskApiToken(savedToken) : '当前标签页没有令牌'}
+            </span>
+            <span className={savedToken ? 'kc-tag kc-tag-accent' : 'kc-tag'}>
+              {savedToken ? '已保存' : '未设置'}
+            </span>
+          </p>
+          <p className="kc-map-note">
+            后端设了 <code>API_TOKEN</code> 时，这里的值要跟它一样；后端留空（没开鉴权）时这里也留空即可。
+          </p>
+          <div className="kc-dir" style={{ gap: 6 }}>
+            <div className="kc-dir-row" style={{ borderBottom: 'none', padding: '0' }}>
+              <span className="kc-dir-no" style={{ flex: '0 0 9rem' }}>
+                令牌 token
+              </span>
+              <RetroInput
+                type="password"
+                value={tokenDraft}
+                onChange={(e) => setTokenDraft(e.target.value)}
+                aria-label="访问令牌"
+                autoComplete="off"
+                placeholder={savedToken ? '想换一个就填新的，留空不改' : '后端没开鉴权就留空'}
+                style={{ flex: '1 1 12rem' }}
+              />
+            </div>
+          </div>
+          <div className="kc-toolbar" style={{ marginTop: 8 }}>
+            <RetroButton onClick={onSaveToken} disabled={!tokenDraft.trim()}>
+              保存令牌
+            </RetroButton>
+            <RetroButton onClick={onClearToken} disabled={!savedToken && !tokenDraft}>
+              清除令牌
+            </RetroButton>
+          </div>
+          {tokenNote && (
+            <p
+              className="kc-map-note"
+              style={{ color: tokenNoteIsError ? 'var(--accent-red)' : 'var(--accent-green)' }}
+            >
+              {tokenNote}
+            </p>
+          )}
+          <p className="kc-map-note">
+            只存在当前标签页（sessionStorage 的 <code>kaidan.apiToken</code>）：关掉标签页就失效，
+            不进 localStorage、不进 URL、也不进构建产物。换标签页要重新填一次。
+          </p>
+        </div>
+
         {/* 密钥状态 */}
         <div className="kc-panel" style={{ marginTop: 6 }}>
           <p className="kc-panel-h">密钥 / API KEY</p>
@@ -150,7 +269,15 @@ export default function SettingsPage() {
           </p>
         </div>
 
-        {error && (
+        {error && needsToken && (
+          <>
+            <TokenRequired where="这一页的接口" link={false} detail="填好上面的令牌后，点下面的「重试读取」。" />
+            <div className="kc-toolbar" style={{ marginTop: 6 }}>
+              <RetroButton onClick={retryRead}>重试读取</RetroButton>
+            </div>
+          </>
+        )}
+        {error && !needsToken && (
           <p className="kc-panel" style={{ marginTop: 6, color: 'var(--accent-red)' }}>
             {error}
           </p>

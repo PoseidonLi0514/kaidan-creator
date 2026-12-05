@@ -15,3 +15,14 @@ export const isDemoMode = dataMode === 'demo'
 
 export * from './types'
 export { DataError } from './types'
+export {
+  API_TOKEN_KEY,
+  AUTH_ERROR_CODE,
+  AUTH_REQUIRED_MESSAGE,
+  authHeader,
+  clearApiToken,
+  isUnauthorizedError,
+  maskApiToken,
+  readApiToken,
+  saveApiToken,
+} from './apiToken'
