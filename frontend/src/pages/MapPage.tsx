@@ -89,12 +89,53 @@ interface EnsureResult {
   pruned: number
 }
 
+/* 冲突判定与避让步长，两处放置逻辑共用，保证"步长与现有避让一致" */
+const MIN_DIST_SQ = MIN_NODE_DIST * MIN_NODE_DIST
+const ESCAPE_ATTEMPTS = 64
+
+/** 第 attempt 次外推走多远：起推一个 MIN_NODE_DIST，每次再 +45% */
+function escapeStep(attempt: number): number {
+  return MIN_NODE_DIST * (1 + attempt * 0.45)
+}
+
+/** 找出离 (x,y) 最近、且已经近到算撞上的那个点；都不撞返回 null */
+function nearestCollision(
+  x: number,
+  y: number,
+  points: readonly MapPosition[],
+): MapPosition | null {
+  let best: MapPosition | null = null
+  let bestDist = MIN_DIST_SQ
+  for (const p of points) {
+    const dx = p.x - x
+    const dy = p.y - y
+    const dist = dx * dx + dy * dy
+    if (dist < bestDist) {
+      bestDist = dist
+      best = p
+    }
+  }
+  return best
+}
+
 /**
  * 保证每个怪谈都有坐标，且已存在的坐标绝不被改写。
  *
- * 首次（一个坐标都没有）用确定性布局整体算一遍。
- * 之后只给新增的怪谈补位：先用布局结果，若离已有点太近，
- * 就沿散列给的角度一圈圈往外推，直到不撞。全程无随机数。
+ * 落点按优先级分三种：
+ *
+ * 1. 有来源（story_relations 里 type='derived'、toStoryId 是本篇，且来源都已有坐标）
+ *    - 两个及以上来源：落在来源坐标的重心。衍生出来的怪谈本来就该出现在
+ *      它的父辈之间 —— 力导向只知道全局斥力，跟血缘毫无关系，所以以前
+ *      融合出来的节点会飘到不相干的地方。
+ *    - 只有一个来源：落在来源外侧，方向由 id 的散列定（同一篇永远同一方向）。
+ *    - 这类节点允许贴近自己的来源：那是它的位置依据，不是"撞车"。
+ *      避让只对别的节点生效，否则两篇来源相距 MIN_NODE_DIST 时，
+ *      重心离两边各半个 MIN_NODE_DIST，永远会被判成冲突，永远落不进中间。
+ * 2. 没有来源（手工录入、随机生成）：用力导向布局给出的位置补位。
+ * 3. 位置上已经有别的东西：沿固定方向一圈圈外推，步长逐次 +45%，最多 64 轮。
+ *
+ * 全程无随机数、不读时钟，同一批数据永远算出同一张图。
+ * 来源坐标缺失（来源被删、或来源自己也还没落定）时退回情况 2，不抛错。
  */
 async function ensurePositions(
   stories: Story[],
@@ -133,30 +174,119 @@ async function ensurePositions(
     span,
   )
 
+  /*
+   * 来源索引：derived 关系里 fromStoryId 是来源，toStoryId 是衍生出来的那篇
+   * （后端保存生成结果时就是这么写的）。只看 derived —— 共同人物、手动关联
+   * 这些是"相关"，不是"从谁生出来"，拿它们算重心会把手工连起来的节点也往中间挤。
+   */
+  const sourcesById = new Map<string, string[]>()
+  for (const r of relations) {
+    if (r.type !== 'derived') continue
+    if (!validIds.has(r.fromStoryId) || !validIds.has(r.toStoryId)) continue
+    const list = sourcesById.get(r.toStoryId)
+    if (!list) sourcesById.set(r.toStoryId, [r.fromStoryId])
+    else if (!list.includes(r.fromStoryId)) list.push(r.fromStoryId)
+  }
+  // 排序让重心与遍历顺序无关
+  for (const list of sourcesById.values()) list.sort()
+
   const accepted = [...kept]
+  const placed = new Map(kept.map((p) => [p.storyId, p] as const))
   let created = 0
 
+  /** 查一个已存在的怪谈的坐标：落定的优先，没落定就退回布局结果 */
+  const locate = (id: string): MapPosition | null => {
+    const hit = placed.get(id)
+    if (hit) return hit
+    const point = layout[id]
+    if (!point) return null
+    return { storyId: id, x: point.x, y: point.y }
+  }
+
   for (const id of missing) {
-    const base = layout[id] ?? { x: 0, y: 0 }
-    let x = base.x
-    let y = base.y
-    // 撞车就沿固定角度外推，角度来自散列，所以同一篇永远推同一个方向
-    for (let attempt = 0; attempt < 64; attempt += 1) {
-      let tooClose = false
-      for (const p of accepted) {
-        const dx = p.x - x
-        const dy = p.y - y
-        if (dx * dx + dy * dy < MIN_NODE_DIST * MIN_NODE_DIST) {
-          tooClose = true
-          break
+    const sourceIds = sourcesById.get(id) ?? []
+    const sourcePoints: MapPosition[] = []
+    for (const sid of sourceIds) {
+      const p = locate(sid)
+      if (p) sourcePoints.push(p)
+    }
+    // 来源坐标不齐（被删、或还没落定）就当没有来源，走布局兜底
+    const useSources = sourceIds.length > 0 && sourcePoints.length === sourceIds.length
+
+    let x: number
+    let y: number
+
+    if (useSources && sourcePoints.length >= 2) {
+      /* 多篇融合：重心。先说清一件事再算：重心允许贴近来源，只避让别人。 */
+      let sumX = 0
+      let sumY = 0
+      for (const p of sourcePoints) {
+        sumX += p.x
+        sumY += p.y
+      }
+      const centerX = sumX / sourcePoints.length
+      const centerY = sumY / sourcePoints.length
+
+      const sourceSet = new Set(sourceIds)
+      const others = accepted.filter((p) => !sourceSet.has(p.storyId))
+
+      x = centerX
+      y = centerY
+      const blocker = nearestCollision(centerX, centerY, others)
+      if (blocker) {
+        /* 方向取"冲突点 → 重心"：从占着位置的那一侧往外走，重心始终在远离它的方向 */
+        let ux = centerX - blocker.x
+        let uy = centerY - blocker.y
+        const len = Math.hypot(ux, uy)
+        if (len < 1e-6) {
+          // 重心正好压在冲突点上，方向无从谈起，用散列角度兜底（仍然无随机）
+          const angle = hashUnit(id, 7) * Math.PI * 2
+          ux = Math.cos(angle)
+          uy = Math.sin(angle)
+        } else {
+          ux /= len
+          uy /= len
+        }
+        for (let attempt = 0; attempt < ESCAPE_ATTEMPTS; attempt += 1) {
+          const step = escapeStep(attempt)
+          x = centerX + ux * step
+          y = centerY + uy * step
+          if (!nearestCollision(x, y, others)) break
         }
       }
-      if (!tooClose) break
-      const angle = hashUnit(id, 7) * Math.PI * 2 + attempt * 1.9
-      x = base.x + Math.cos(angle) * MIN_NODE_DIST * (1 + attempt * 0.45)
-      y = base.y + Math.sin(angle) * MIN_NODE_DIST * (1 + attempt * 0.45)
+    } else if (useSources) {
+      /* 单篇衍生：落在来源外侧，方向由 id 散列定，距离从 MIN_NODE_DIST 起推 */
+      const source = sourcePoints[0]
+      const angle = hashUnit(id, 7) * Math.PI * 2
+      x = source.x
+      y = source.y
+      for (let attempt = 0; attempt < ESCAPE_ATTEMPTS; attempt += 1) {
+        const step = escapeStep(attempt)
+        x = source.x + Math.cos(angle) * step
+        y = source.y + Math.sin(angle) * step
+        if (!nearestCollision(x, y, accepted)) break
+      }
+    } else {
+      /* 手工录入 / 随机生成：沿用布局结果，撞车就沿散列角度外推 */
+      const base = layout[id] ?? { x: 0, y: 0 }
+      x = base.x
+      y = base.y
+      for (let attempt = 0; attempt < ESCAPE_ATTEMPTS; attempt += 1) {
+        if (!nearestCollision(x, y, accepted)) break
+        const angle = hashUnit(id, 7) * Math.PI * 2 + attempt * 1.9
+        const step = escapeStep(attempt)
+        x = base.x + Math.cos(angle) * step
+        y = base.y + Math.sin(angle) * step
+      }
     }
-    accepted.push({ storyId: id, x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10 })
+
+    const node: MapPosition = {
+      storyId: id,
+      x: Math.round(x * 10) / 10,
+      y: Math.round(y * 10) / 10,
+    }
+    accepted.push(node)
+    placed.set(id, node)
     created += 1
   }
 
