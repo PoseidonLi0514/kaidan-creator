@@ -1,0 +1,40 @@
+[
+  {
+    "viewport": "1280x900",
+    "file": "D:/Desktop/kaidan-creator/docs/screenshots/m1-prototype-1280x900.png",
+    "metrics": {
+      "innerWidth": 1280,
+      "scrollWidth": 1265,
+      "horizontalOverflow": false,
+      "titleBarBg": "rgb(32, 36, 31)",
+      "windowBg": "rgb(41, 44, 39)",
+      "textColor": "rgb(212, 209, 196)",
+      "ctlButtonBg": "rgb(41, 44, 39)",
+      "sendButtonBg": "rgb(41, 44, 39)",
+      "listBg": "rgb(41, 44, 39)",
+      "inputBg": "rgb(17, 19, 17)",
+      "win95GrayHits": [],
+      "win95GrayHitCount": 0
+    },
+    "errors": []
+  },
+  {
+    "viewport": "390x844",
+    "file": "D:/Desktop/kaidan-creator/docs/screenshots/m1-prototype-390x844.png",
+    "metrics": {
+      "innerWidth": 390,
+      "scrollWidth": 375,
+      "horizontalOverflow": false,
+      "titleBarBg": "rgb(32, 36, 31)",
+      "windowBg": "rgb(41, 44, 39)",
+      "textColor": "rgb(212, 209, 196)",
+      "ctlButtonBg": "rgb(41, 44, 39)",
+      "sendButtonBg": "rgb(41, 44, 39)",
+      "listBg": "rgb(41, 44, 39)",
+      "inputBg": "rgb(17, 19, 17)",
+      "win95GrayHits": [],
+      "win95GrayHitCount": 0
+    },
+    "errors": []
+  }
+]

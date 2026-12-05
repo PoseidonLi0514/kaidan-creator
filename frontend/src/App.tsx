@@ -6,6 +6,7 @@ import DataPage from './pages/DataPage'
 import HomePage from './pages/HomePage'
 import MapPage from './pages/MapPage'
 import NotFoundPage from './pages/NotFoundPage'
+import PrototypePage from './pages/PrototypePage'
 import SettingsPage from './pages/SettingsPage'
 import StoryDetailPage from './pages/StoryDetailPage'
 import { useAppStore } from './store/useAppStore'
@@ -91,6 +92,7 @@ function App() {
           />
           <Route path="/data" element={<DataPage />} />
           <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/prototype" element={<PrototypePage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </main>
