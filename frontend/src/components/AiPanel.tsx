@@ -10,6 +10,7 @@
 import { useEffect, useState } from 'react'
 import { analyzeStory, getAiSettings, type AiSettings } from '../data/aiClient'
 import { isDemoMode } from '../data'
+import RetroButton from './retro/RetroButton'
 import { useAppStore } from '../store/useAppStore'
 import type { Story } from '../types/domain'
 
@@ -93,19 +94,21 @@ export default function AiPanel({ story }: Props) {
   }
 
   return (
-    <section className="space-y-3 border border-neutral-800 bg-neutral-900/40 p-4">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-sm tracking-wide text-neutral-300">AI 解析</h2>
-        <span className="text-[11px] text-neutral-500">{statusLine}</span>
+    <section className="kc-panel" style={{ marginTop: 10 }}>
+      <div className="kc-toolbar" style={{ justifyContent: 'space-between' }}>
+        <h2 className="kc-panel-h" style={{ margin: 0, borderBottom: 'none', padding: 0 }}>
+          AI 解析 / ANALYZE
+        </h2>
+        <span className="kc-stat-note">{statusLine}</span>
       </div>
 
-      <p className="text-[11px] leading-relaxed text-neutral-500">
-        解析只生成摘要、标签与元素，<span className="text-neutral-300">原文不会被改写</span>。
+      <p className="kc-stat-note" style={{ marginTop: 4 }}>
+        解析只生成摘要、标签与元素，<span style={{ color: 'var(--text-main)' }}>原文不会被改写</span>。
         解析出的元素标记为「AI」，你可以逐条删除或改写。
       </p>
 
-      <div className="flex flex-wrap items-center gap-3">
-        <label className="flex items-center gap-1.5 text-[11px] text-neutral-400">
+      <div className="kc-toolbar" style={{ marginTop: 6 }}>
+        <label className="kc-stat-note" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
           <input
             type="checkbox"
             checked={includeManual}
@@ -115,28 +118,24 @@ export default function AiPanel({ story }: Props) {
           />
           把已手动录入的元素一起交给模型参考
         </label>
-        <button
-          type="button"
-          onClick={() => void run()}
-          disabled={!canRun}
-          className="border border-neutral-700 px-3 py-1.5 text-xs text-neutral-200 hover:border-neutral-500 disabled:cursor-not-allowed disabled:border-neutral-800 disabled:text-neutral-600"
-        >
+        <RetroButton onClick={() => void run()} disabled={!canRun}>
           {running ? '解析中…' : '开始解析'}
-        </button>
+        </RetroButton>
       </div>
 
       {error && (
-        <p className="border border-red-900/60 bg-red-950/20 px-3 py-2 text-xs text-red-300">{error}</p>
+        <p className="kc-stat-note" style={{ color: 'var(--accent-red)', marginTop: 6 }}>
+          {error}
+        </p>
       )}
 
       {feedback && (
-        <div className="space-y-1 border border-neutral-800 px-3 py-2 text-[11px] text-neutral-400">
-          <p className="text-neutral-300">
+        <div className="kc-panel" style={{ marginTop: 6 }}>
+          <p className="kc-stat-note" style={{ color: 'var(--text-main)' }}>
             解析完成：新增 {feedback.created} 个元素
-            {feedback.skipped > 0 && `，跳过 ${feedback.skipped} 个已存在的`}
-            。
+            {feedback.skipped > 0 && `，跳过 ${feedback.skipped} 个已存在的`}。
           </p>
-          <p className="text-neutral-500">
+          <p className="kc-stat-note">
             {feedback.model} · 调用 {feedback.attempts} 次 · {feedback.durationMs} ms · 原文未被改动
           </p>
         </div>

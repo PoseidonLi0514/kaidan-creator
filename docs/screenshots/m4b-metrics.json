@@ -1,0 +1,175 @@
+{
+  "dataSet": {
+    "seeded": 8,
+    "seedCommand": "cd backend && .\\.venv\\Scripts\\python.exe tools\\seed_grade_test.py 8 \"M4b-验收-\" \"..\\tmp\\m4b-seed-ids.txt\"",
+    "cleanupCommand": "Get-Content tmp/m4b-seed-ids.txt | ForEach-Object { Invoke-RestMethod -Method Delete -Uri (\"http://127.0.0.1:8000/api/stories/\" + $_.Trim()) } ; Invoke-RestMethod -Method Delete -Uri http://127.0.0.1:8000/api/map-positions"
+  },
+  "graph": {
+    "nodeCount": 8,
+    "edgeCount": 8,
+    "nodeCodes": [
+      "KC-0008",
+      "KC-0007",
+      "KC-0006",
+      "KC-0005"
+    ],
+    "drag": {
+      "before": "translate(369.4px, 124.2px)",
+      "after": "translate(449.291px, 162.243px)",
+      "moved": true
+    },
+    "zoom": {
+      "before": "translate(111.736px, 100.964px) scale(0.92)",
+      "after": "translate(11.7223px, 27.7248px) scale(1.28316)",
+      "changed": true
+    },
+    "nodeClick": {
+      "clicked": "KC-0007",
+      "nodeCode": "KC-0007",
+      "nodeTitle": "M4b-验收-007",
+      "highlighted": 4,
+      "dimmed": 4,
+      "edgeLabels": [
+        "手动关联",
+        "手动关联",
+        "手动关联"
+      ]
+    },
+    "edgeClick": {
+      "found": true,
+      "relationText": "M4b-验收-003→M4b-验收-007"
+    }
+  },
+  "settings": {
+    "panels": [
+      "数据源 / DATA SOURCE",
+      "密钥 / API KEY",
+      "AI 配置 / MODEL",
+      "配置密钥的步骤 / SETUP"
+    ],
+    "fields": [
+      {
+        "label": "接口地址",
+        "value": "http://127.0.0.1:8765/v1",
+        "type": "text"
+      },
+      {
+        "label": "模型名",
+        "value": "mock-model",
+        "type": "text"
+      },
+      {
+        "label": "温度",
+        "value": "0.9",
+        "type": "number"
+      },
+      {
+        "label": "max_tokens",
+        "value": "2000",
+        "type": "number"
+      },
+      {
+        "label": "超时秒数",
+        "value": "60",
+        "type": "number"
+      }
+    ],
+    "buttons": [
+      {
+        "text": "_",
+        "disabled": false
+      },
+      {
+        "text": "□",
+        "disabled": false
+      },
+      {
+        "text": "×",
+        "disabled": false
+      },
+      {
+        "text": "_",
+        "disabled": false
+      },
+      {
+        "text": "□",
+        "disabled": false
+      },
+      {
+        "text": "×",
+        "disabled": false
+      },
+      {
+        "text": "保存设置",
+        "disabled": false
+      },
+      {
+        "text": "测试连接",
+        "disabled": true
+      }
+    ],
+    "dataSource": [
+      "后端模式 · 数据来自 API",
+      "同源（Vite 代理）",
+      "坐标存在后端"
+    ],
+    "saveNotice": [
+      "已保存。设置立即生效，不需要重启后端。"
+    ],
+    "testConnectionNote": "密钥未配置，测试连接按钮按页面规则禁用（不点）"
+  },
+  "data": {
+    "panels": [
+      "导出全部数据 / EXPORT",
+      "从 JSON 文件导入 / IMPORT",
+      "清空全部数据 / CLEAR"
+    ],
+    "export": {
+      "file": "kaidan-backup-20261205-122235.json",
+      "version": 1,
+      "stories": 8,
+      "relations": 8,
+      "notice": "已下载 kaidan-backup-20261205-122235.json（8 条 怪谈 / 0 条 元素 / 8 条 关系 / 0 条 坐标，版本 1）"
+    },
+    "importReady": {
+      "name": "导入（选中同一份备份）",
+      "hasPending": true,
+      "policies": [
+        true,
+        false
+      ],
+      "hasImportButton": true
+    },
+    "importReport": "导入完成：怪谈 新建 0 / 覆盖 0 / 跳过 8；元素 0/0/0；关系 0/0/8；恢复地图坐标 0 条。",
+    "clear": {
+      "beforeAck": {
+        "name": "清空第一步（未勾选）",
+        "confirmVisible": true,
+        "confirmDisabled": true,
+        "checkbox": true
+      },
+      "afterAck": {
+        "name": "清空第一步（勾选后）",
+        "confirmDisabled": false
+      },
+      "clearedText": "已清空。如果之前导出过备份，可以用上面的导入功能恢复。",
+      "backendAfter": {
+        "name": "清空后后端数据",
+        "stories": 0,
+        "positions": 0
+      }
+    }
+  },
+  "screenshots": [
+    "docs/screenshots/m4b-graph-1280x900.png",
+    "docs/screenshots/m4b-graph-node-selected.png",
+    "docs/screenshots/m4b-graph-edge-selected.png",
+    "docs/screenshots/m4b-settings-1280x900.png",
+    "docs/screenshots/m4b-data-1280x900.png",
+    "docs/screenshots/m4b-data-exported.png",
+    "docs/screenshots/m4b-data-import-ready.png",
+    "docs/screenshots/m4b-data-imported.png",
+    "docs/screenshots/m4b-data-clear-confirm.png",
+    "docs/screenshots/m4b-data-cleared.png"
+  ]
+}

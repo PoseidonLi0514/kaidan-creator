@@ -1,7 +1,12 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import AiPanel from '../components/AiPanel'
 import ModeBanner from '../components/ModeBanner'
+import RetroButton from '../components/retro/RetroButton'
+import RetroInput from '../components/retro/RetroInput'
+import RetroWindow from '../components/retro/RetroWindow'
+import { isDemoMode } from '../data'
+import { useStoryCodes } from '../lib/useStoryCodes'
 import { useAppStore } from '../store/useAppStore'
 import {
   ELEMENT_KINDS,
@@ -13,13 +18,55 @@ import {
   type ElementKind,
   type RelationType,
 } from '../types/domain'
-import { isDemoMode } from '../data'
 
 function formatDate(iso: string): string {
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return iso
   const p = (n: number) => String(n).padStart(2, '0')
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`
+}
+
+/**
+ * 可折叠分区。
+ *
+ * 三块（原文 / 元素 / 关系）共用这一个组件，行为一致：
+ * 点标题行切换展开折叠，aria-expanded 同步给读屏软件。
+ * data-fold / data-fold-body 留着给验收脚本定位。
+ */
+function FoldSection({
+  id,
+  title,
+  hint,
+  defaultOpen = false,
+  children,
+}: {
+  id: string
+  title: string
+  hint?: string
+  defaultOpen?: boolean
+  children: ReactNode
+}) {
+  const [open, setOpen] = useState(defaultOpen)
+  return (
+    <section style={{ marginTop: 10 }}>
+      <button
+        type="button"
+        className="kc-fold"
+        data-fold={id}
+        aria-expanded={open}
+        onClick={() => setOpen((prev) => !prev)}
+      >
+        <span className="kc-fold-glyph">{open ? '▾' : '▸'}</span>
+        <span>{title}</span>
+        {hint && <span className="kc-fold-hint">{hint}</span>}
+      </button>
+      {open && (
+        <div className="kc-fold-body" data-fold-body={id}>
+          {children}
+        </div>
+      )}
+    </section>
+  )
 }
 
 export default function StoryDetailPage() {
@@ -56,17 +103,22 @@ export default function StoryDetailPage() {
     if (stories.length === 0) void loadStories()
   }, [stories.length, loadStories])
 
+  /* 档案编号：与档案馆列表、探索地图同一套口径 */
+  const codes = useStoryCodes(stories)
+
   const storyById = new Map(stories.map((s) => [s.id, s]))
 
-  if (loading) return <p className="text-sm text-neutral-500">读取中…</p>
+  if (loading) return <p className="kc-empty">读取中…</p>
   if (error) {
     return (
-      <section className="space-y-4">
-        <p className="border border-red-900/60 bg-red-950/20 px-4 py-3 text-sm text-red-300">{error}</p>
-        <Link to="/archive" className="text-sm text-neutral-400 underline underline-offset-4">
-          返回档案馆
-        </Link>
-      </section>
+      <div className="kc-index">
+        <RetroWindow title="档案详情 / RECORD">
+          <p className="kc-panel">读取失败：{error}</p>
+          <Link to="/archive" className="kc-link">
+            返回档案馆 →
+          </Link>
+        </RetroWindow>
+      </div>
     )
   }
   if (!current) return null
@@ -104,265 +156,218 @@ export default function StoryDetailPage() {
   }
 
   return (
-    <section className="space-y-10">
-      <nav className="text-xs text-neutral-500">
-        <Link to="/archive" className="hover:text-neutral-300">
-          档案馆
-        </Link>
-        <span className="mx-2">/</span>
-        <span className="text-neutral-400">{current.title}</span>
-      </nav>
+    <div className="kc-index">
+      <RetroWindow title={`${codes.get(current.id) ?? current.id} · ${current.title}`}>
+        <nav className="kc-stat-note">
+          <Link to="/archive" className="kc-link">
+            ← 返回档案馆
+          </Link>
+        </nav>
 
-      <header className="space-y-4">
-        <h1 className="text-2xl leading-snug font-semibold text-neutral-50">
-          {current.title}
-          {current.aiGenerated && (
-            <span className="ml-3 border border-violet-800/70 px-2 py-0.5 align-middle text-[10px] tracking-wider text-violet-300">
-              AI 生成{current.aiModel ? ` · ${current.aiModel}` : ''}
+        {/* 档案头信息 */}
+        <div className="kc-dir" style={{ marginTop: 6 }}>
+          <div className="kc-dir-row" style={{ borderBottom: 'none', padding: '0 4px' }}>
+            <span className="kc-dir-no">{codes.get(current.id)}</span>
+            <span className="kc-dir-title">
+              {current.title}
+              {current.aiGenerated && (
+                <span className="kc-tag kc-tag-accent" style={{ marginLeft: 6 }}>
+                  AI 生成{current.aiModel ? ` · ${current.aiModel}` : ''}
+                </span>
+              )}
             </span>
-          )}
-        </h1>
-        <dl className="flex flex-wrap gap-x-6 gap-y-2 text-xs text-neutral-500">
-          <div className="flex gap-1.5">
-            <dt>来源</dt>
-            <dd className="text-neutral-300">{STORY_SOURCE_LABEL[current.sourceType]}</dd>
+            <span className="kc-dir-src">{STORY_SOURCE_LABEL[current.sourceType]}</span>
+            <span className="kc-dir-size">{current.body.length} 字</span>
+            <span className="kc-dir-time">{formatDate(current.createdAt)}</span>
+            <span className="kc-dir-status">{current.sourceName ?? '—'}</span>
           </div>
-          <div className="flex gap-1.5">
-            <dt>原始文件</dt>
-            <dd className="text-neutral-300">{current.sourceName ?? '—'}</dd>
-          </div>
-          <div className="flex gap-1.5">
-            <dt>导入时间</dt>
-            <dd className="text-neutral-300">{formatDate(current.createdAt)}</dd>
-          </div>
-          <div className="flex gap-1.5">
-            <dt>字数</dt>
-            <dd className="text-neutral-300">{current.body.length}</dd>
-          </div>
-        </dl>
+        </div>
+
         {current.summary && (
-          <p className="max-w-3xl border-l border-neutral-800 pl-4 text-sm leading-relaxed text-neutral-400">
+          <p className="kc-map-note" style={{ marginTop: 6 }}>
             {current.summary}
           </p>
         )}
+
         {current.tags.length > 0 && (
-          <div className="flex flex-wrap gap-2">
+          <div className="kc-toolbar" style={{ marginTop: 6 }}>
             {current.tags.map((t) => (
-              <span key={t} className="border border-neutral-800 px-2 py-0.5 text-[11px] text-neutral-400">
-                {t}
+              <span key={t} className="kc-tag">
+                #{t}
               </span>
             ))}
           </div>
         )}
-      </header>
 
-      {!isDemoMode && <AiPanel story={current} />}
+        {!isDemoMode && <AiPanel story={current} />}
 
-      {/* 正文：原文，逐字呈现 */}
-      <section className="space-y-3">
-        <div className="flex items-baseline justify-between border-b border-neutral-800 pb-2">
-          <h2 className="text-sm tracking-wide text-neutral-300">正文</h2>
-          <span className="text-[11px] text-neutral-600">原文保存，未被改写</span>
-        </div>
-        <article className="max-w-3xl text-[15px] leading-8 whitespace-pre-wrap text-neutral-300">
-          {current.body}
-        </article>
-      </section>
+        {/* 原文：默认展开 */}
+        <FoldSection
+          id="body"
+          title="原文 / BODY"
+          hint="原文保存，未被改写"
+          defaultOpen
+        >
+          <article className="kc-doc">{current.body}</article>
+        </FoldSection>
 
-      {/* 元素 */}
-      <section className="space-y-4">
-        <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-neutral-800 pb-2">
-          <h2 className="text-sm tracking-wide text-neutral-300">元素</h2>
-          <span className="text-[11px] text-neutral-600">
-            {isDemoMode ? '手动录入 · 演示模式无 AI 解析' : '可手动录入或由 AI 解析写入'}
-          </span>
-        </div>
-
-        {elements.length === 0 ? (
-          <p className="text-xs text-neutral-600">
-            还没有元素。下面可以手动登记人物、地点、物品或规则。
-          </p>
-        ) : (
-          <ul className="grid gap-2 sm:grid-cols-2">
-            {elements.map((el) => (
-              <li key={el.id} className="border border-neutral-800 px-3 py-2">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="border border-neutral-700 px-1.5 py-0.5 text-[10px] text-neutral-400">
-                        {ELEMENT_KIND_LABEL[el.kind]}
-                      </span>
-                      <span className="text-sm text-neutral-100">{el.name}</span>
-                    </div>
-                    {el.description && (
-                      <p className="mt-1 text-xs leading-relaxed text-neutral-500">{el.description}</p>
-                    )}
-                  </div>
-                  <div className="flex shrink-0 items-center gap-2">
-                    <span
-                      className={
-                        el.origin === 'ai'
-                          ? 'text-[10px] text-violet-400'
-                          : 'text-[10px] text-neutral-600'
-                      }
-                    >
-                      {el.origin === 'ai' ? 'AI' : '手动'}
-                    </span>
-                    <button
-                      type="button"
+        {/* 元素 */}
+        <FoldSection
+          id="elements"
+          title="AI 元素 / ELEMENTS"
+          hint={isDemoMode ? '手动录入 · 演示模式无 AI 解析' : '可手动录入或由 AI 解析写入'}
+        >
+          {elements.length === 0 ? (
+            <p className="kc-empty">
+              还没有元素。下面可以手动登记人物、地点、物品或规则。
+            </p>
+          ) : (
+            <ul className="kc-dir">
+              {elements.map((el) => (
+                <li key={el.id} className="kc-dir-row" style={{ paddingLeft: 0, paddingRight: 0 }}>
+                  <span className="kc-tag">{ELEMENT_KIND_LABEL[el.kind]}</span>
+                  <span className="kc-dir-title">{el.name}</span>
+                  <span className="kc-dir-status">
+                    {el.origin === 'ai' ? 'AI' : '手动'}
+                  </span>
+                  <span className="kc-dir-note">
+                    {el.description}
+                    <RetroButton
+                      className="kc-btn-small"
                       onClick={() => void removeElement(el.id)}
-                      className="text-[10px] text-neutral-600 hover:text-red-400"
                     >
                       移除
-                    </button>
-                  </div>
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-
-        <div className="grid gap-2 border border-neutral-800 p-3 sm:grid-cols-[8rem_1fr_auto]">
-          <select
-            value={elKind}
-            onChange={(e) => setElKind(e.target.value as ElementKind)}
-            className="border border-neutral-800 bg-neutral-900 px-2 py-1.5 text-xs text-neutral-200 outline-none"
-          >
-            {ELEMENT_KINDS.map((k) => (
-              <option key={k} value={k}>
-                {ELEMENT_KIND_LABEL[k]}
-              </option>
-            ))}
-          </select>
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <input
-              value={elName}
-              onChange={(e) => setElName(e.target.value)}
-              placeholder="元素名称"
-              className="min-w-32 flex-1 border border-neutral-800 bg-neutral-900 px-2 py-1.5 text-xs text-neutral-100 outline-none focus:border-neutral-600"
-            />
-            <input
-              value={elDesc}
-              onChange={(e) => setElDesc(e.target.value)}
-              placeholder="说明（可选）"
-              className="min-w-32 flex-1 border border-neutral-800 bg-neutral-900 px-2 py-1.5 text-xs text-neutral-100 outline-none focus:border-neutral-600"
-            />
-          </div>
-          <button
-            type="button"
-            onClick={() => void submitElement()}
-            className="border border-neutral-700 px-3 py-1.5 text-xs text-neutral-200 hover:border-neutral-500"
-          >
-            添加
-          </button>
-        </div>
-      </section>
-
-      {/* 关系 */}
-      <section className="space-y-4">
-        <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-neutral-800 pb-2">
-          <h2 className="text-sm tracking-wide text-neutral-300">关系</h2>
-          <span className="text-[11px] text-neutral-600">已确认与 AI 推测分开标注</span>
-        </div>
-
-        {relations.length === 0 ? (
-          <p className="text-xs text-neutral-600">还没有建立关系。</p>
-        ) : (
-          <ul className="space-y-2">
-            {relations.map((r) => {
-              const isOut = r.fromStoryId === current.id
-              const otherId = isOut ? r.toStoryId : r.fromStoryId
-              const other = storyById.get(otherId)
-              return (
-                <li key={r.id} className="flex flex-wrap items-center gap-2 border border-neutral-800 px-3 py-2">
-                  <span className="border border-neutral-700 px-1.5 py-0.5 text-[10px] text-neutral-400">
-                    {RELATION_TYPE_LABEL[r.type]}
+                    </RetroButton>
                   </span>
-                  <span className="text-xs text-neutral-600">{isOut ? '→' : '←'}</span>
-                  <Link
-                    to={`/archive/${otherId}`}
-                    className="text-sm text-neutral-200 underline-offset-4 hover:underline"
-                  >
-                    {other?.title ?? otherId}
-                  </Link>
-                  <span
-                    className={
-                      r.status === 'ai-suggested'
-                        ? 'border border-violet-800/70 px-1.5 py-0.5 text-[10px] text-violet-300'
-                        : 'border border-neutral-800 px-1.5 py-0.5 text-[10px] text-neutral-500'
-                    }
-                  >
-                    {RELATION_STATUS_LABEL[r.status]}
-                  </span>
-                  {r.description && (
-                    <span className="text-[11px] text-neutral-500">{r.description}</span>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => void removeRelation(r.id)}
-                    className="ml-auto text-[10px] text-neutral-600 hover:text-red-400"
-                  >
-                    移除
-                  </button>
                 </li>
-              )
-            })}
-          </ul>
-        )}
+              ))}
+            </ul>
+          )}
 
-        {candidates.length === 0 ? (
-          <p className="text-xs text-neutral-600">档案馆里还没有其它怪谈可以关联。</p>
-        ) : (
-          <div className="grid gap-2 border border-neutral-800 p-3 sm:grid-cols-[10rem_1fr_auto]">
+          <div className="kc-toolbar" style={{ marginTop: 8, alignItems: 'flex-end' }}>
             <select
-              value={relType}
-              onChange={(e) => setRelType(e.target.value as RelationType)}
-              className="border border-neutral-800 bg-neutral-900 px-2 py-1.5 text-xs text-neutral-200 outline-none"
+              value={elKind}
+              onChange={(e) => setElKind(e.target.value as ElementKind)}
+              className="kc-field"
+              style={{ flex: '0 0 7rem' }}
+              aria-label="元素类型"
             >
-              {RELATION_TYPES.map((t) => (
-                <option key={t} value={t}>
-                  {RELATION_TYPE_LABEL[t]}
+              {ELEMENT_KINDS.map((k) => (
+                <option key={k} value={k}>
+                  {ELEMENT_KIND_LABEL[k]}
                 </option>
               ))}
             </select>
-            <div className="flex flex-col gap-2 sm:flex-row">
+            <RetroInput
+              value={elName}
+              onChange={(e) => setElName(e.target.value)}
+              placeholder="元素名称"
+              aria-label="元素名称"
+              style={{ flex: '1 1 8rem' }}
+            />
+            <RetroInput
+              value={elDesc}
+              onChange={(e) => setElDesc(e.target.value)}
+              placeholder="说明（可选）"
+              aria-label="元素说明"
+              style={{ flex: '1 1 8rem' }}
+            />
+            <RetroButton onClick={() => void submitElement()}>添加</RetroButton>
+          </div>
+        </FoldSection>
+
+        {/* 关系 */}
+        <FoldSection id="relations" title="关系 / RELATIONS" hint="已确认与 AI 推测分开标注">
+          {relations.length === 0 ? (
+            <p className="kc-empty">还没有建立关系。</p>
+          ) : (
+            <ul className="kc-dir">
+              {relations.map((r) => {
+                const isOut = r.fromStoryId === current.id
+                const otherId = isOut ? r.toStoryId : r.fromStoryId
+                const other = storyById.get(otherId)
+                return (
+                  <li key={r.id} className="kc-dir-row" style={{ paddingLeft: 0, paddingRight: 0 }}>
+                    <span className="kc-tag">{RELATION_TYPE_LABEL[r.type]}</span>
+                    <span className="kc-dir-title">
+                      <span className="kc-dir-no" style={{ flex: 'none' }}>
+                        {isOut ? '→' : '←'}
+                      </span>{' '}
+                      <Link to={`/archive/${otherId}`} className="kc-dir-link">
+                        {other?.title ?? otherId}
+                      </Link>
+                    </span>
+                    <span className="kc-dir-status">{RELATION_STATUS_LABEL[r.status]}</span>
+                    <span className="kc-dir-note">
+                      {r.description}
+                      <RetroButton
+                        className="kc-btn-small"
+                        onClick={() => void removeRelation(r.id)}
+                      >
+                        移除
+                      </RetroButton>
+                    </span>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+
+          {candidates.length === 0 ? (
+            <p className="kc-empty">档案馆里还没有其它怪谈可以关联。</p>
+          ) : (
+            <div className="kc-toolbar" style={{ marginTop: 8, alignItems: 'flex-end' }}>
+              <select
+                value={relType}
+                onChange={(e) => setRelType(e.target.value as RelationType)}
+                className="kc-field"
+                style={{ flex: '0 0 8rem' }}
+                aria-label="关系类型"
+              >
+                {RELATION_TYPES.map((t) => (
+                  <option key={t} value={t}>
+                    {RELATION_TYPE_LABEL[t]}
+                  </option>
+                ))}
+              </select>
               <select
                 value={relTarget}
                 onChange={(e) => setRelTarget(e.target.value)}
-                className="min-w-32 flex-1 border border-neutral-800 bg-neutral-900 px-2 py-1.5 text-xs text-neutral-200 outline-none"
+                className="kc-field"
+                style={{ flex: '1 1 10rem' }}
+                aria-label="关联怪谈"
               >
                 <option value="">选择关联怪谈…</option>
                 {candidates.map((s) => (
                   <option key={s.id} value={s.id}>
-                    {s.title}
+                    {codes.get(s.id) ?? s.title}
                   </option>
                 ))}
               </select>
-              <input
+              <RetroInput
                 value={relDesc}
                 onChange={(e) => setRelDesc(e.target.value)}
                 placeholder="关系说明（可选）"
-                className="min-w-32 flex-1 border border-neutral-800 bg-neutral-900 px-2 py-1.5 text-xs text-neutral-100 outline-none focus:border-neutral-600"
+                aria-label="关系说明"
+                style={{ flex: '1 1 8rem' }}
               />
+              <RetroButton onClick={() => void submitRelation()}>建立关系</RetroButton>
             </div>
-            <button
-              type="button"
-              onClick={() => void submitRelation()}
-              className="border border-neutral-700 px-3 py-1.5 text-xs text-neutral-200 hover:border-neutral-500"
-            >
-              建立关系
-            </button>
-          </div>
-        )}
+          )}
 
-        {formError && <p className="text-xs text-red-400">{formError}</p>}
-      </section>
+          {formError && (
+            <p className="kc-stat-note" style={{ color: 'var(--accent-red)' }}>
+              {formError}
+            </p>
+          )}
+        </FoldSection>
 
-      <ModeBanner compact />
+        <p className="kc-stat-note" style={{ marginTop: 10 }}>
+          关联到 {relatedStories.length} 则其它怪谈。原文 id：<code>{current.id}</code>
+        </p>
 
-      <p className="text-[11px] text-neutral-700">
-        关联到 {relatedStories.length} 则其它怪谈。原文 id：<code>{current.id}</code>
-      </p>
-    </section>
+        <ModeBanner compact />
+      </RetroWindow>
+    </div>
   )
 }

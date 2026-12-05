@@ -24,9 +24,11 @@ import {
 import '@xyflow/react/dist/style.css'
 
 import ModeBanner from '../components/ModeBanner'
+import RetroWindow from '../components/retro/RetroWindow'
 import StoryNodeCard from '../components/StoryNodeCard'
 import { isDemoMode, repository } from '../data'
 import { computeDeterministicLayout, resolveOverlaps } from '../lib/graphLayout'
+import { storyCodes } from '../lib/storyCode'
 import {
   RELATION_STATUS_LABEL,
   RELATION_TYPE_LABEL,
@@ -37,6 +39,20 @@ import {
 import type { RelationEdge, StoryNode } from '../types/graph'
 
 const NODE_TYPES = { story: StoryNodeCard }
+
+/*
+  连线配色，直接取第二节的 token 值（canvas 不吃 CSS 变量，只能写字面值）：
+  - 已确认：--line #55584f
+  - AI 推测：--accent-red #813b36（虚线）
+  - 选中邻接：--text-main #d4d1c4
+  - 压暗：--line 的低透明度
+*/
+const EDGE_CONFIRMED = '#55584f'
+const EDGE_AI = '#813b36'
+const EDGE_ACTIVE = '#d4d1c4'
+const EDGE_DIM = 'rgba(85, 88, 79, 0.35)'
+const LABEL_FILL = '#d4d1c4'
+const LABEL_BG = '#111311'
 
 /*
   最小可读缩放：节点标题 12.5px × 0.72 ≈ 9px，是手机上还能认清字的下限。
@@ -55,6 +71,7 @@ const NODE_H = 84
 function buildGraph(
   stories: Story[],
   relations: StoryRelation[],
+  codes: Map<string, string>,
 ): { nodes: StoryNode[]; edges: RelationEdge[] } {
   const validIds = new Set(stories.map((s) => s.id))
   // 只保留两端都还在的关系，避免删了怪谈之后留下悬空的线
@@ -91,6 +108,7 @@ function buildGraph(
       type: 'story',
       position: { x: p.x, y: p.y },
       data: {
+        code: codes.get(s.id) ?? '',
         title: s.title,
         sourceType: s.sourceType,
         aiGenerated: s.aiGenerated,
@@ -142,8 +160,8 @@ function buildGraph(
       originIsAi: r.origin === 'ai',
     },
     style: r.status === 'ai-suggested'
-      ? { stroke: '#7f1d1d', strokeDasharray: '6 4', strokeWidth: 1.4 }
-      : { stroke: '#525252', strokeWidth: 1.4 },
+      ? { stroke: EDGE_AI, strokeDasharray: '6 4', strokeWidth: 1.4 }
+      : { stroke: EDGE_CONFIRMED, strokeWidth: 1.4 },
   }))
 
   return { nodes, edges }
@@ -186,7 +204,8 @@ function GraphInner() {
   }, [])
 
   /* 布局产物只在数据变化时重建，点击选中不重建 —— 否则用户拖过的位置会被打回去 */
-  const baseGraph = useMemo(() => buildGraph(stories, relations), [stories, relations])
+  const codes = useMemo(() => storyCodes(stories), [stories])
+  const baseGraph = useMemo(() => buildGraph(stories, relations, codes), [stories, relations, codes])
 
   useEffect(() => {
     setNodes(baseGraph.nodes)
@@ -305,16 +324,16 @@ function GraphInner() {
     return edges.map((e) => {
       const on = adjacency.edgeIds.has(e.id)
       const base = e.data?.isAiSuggested
-        ? { stroke: '#7f1d1d', strokeDasharray: '6 4', strokeWidth: 1.4 }
-        : { stroke: '#525252', strokeWidth: 1.4 }
+        ? { stroke: EDGE_AI, strokeDasharray: '6 4', strokeWidth: 1.4 }
+        : { stroke: EDGE_CONFIRMED, strokeWidth: 1.4 }
       return {
         ...e,
         style: on
-          ? { ...base, stroke: '#e5e5e5', strokeWidth: 2 }
-          : { ...base, stroke: '#262626', strokeWidth: 1 },
+          ? { ...base, stroke: EDGE_ACTIVE, strokeWidth: 2 }
+          : { ...base, stroke: EDGE_DIM, strokeWidth: 1 },
         label: on ? `${e.data?.typeLabel ?? ''}` : undefined,
-        labelStyle: { fill: '#d4d4d4', fontSize: 10 },
-        labelBgStyle: { fill: '#0a0a0a', opacity: 0.9 },
+        labelStyle: { fill: LABEL_FILL, fontSize: 10 },
+        labelBgStyle: { fill: LABEL_BG, opacity: 0.9 },
         labelBgPadding: [4, 2] as [number, number],
       }
     })
@@ -343,185 +362,181 @@ function GraphInner() {
     setSelectedEdge(null)
   }, [])
 
-  if (loading) return <p className="text-sm text-neutral-500">读取中…</p>
+  if (loading) return <p className="kc-empty">读取中…</p>
   if (error) {
-    return (
-      <p className="border border-red-900/60 bg-red-950/20 px-4 py-3 text-sm text-red-300">
-        图谱读取失败：{error}
-      </p>
-    )
+    return <p className="kc-panel">图谱读取失败：{error}</p>
   }
 
   if (stories.length === 0) {
     return (
-      <section className="space-y-4">
-        <h1 className="text-2xl font-semibold text-neutral-50">关系图谱</h1>
+      <div className="kc-index">
+        <RetroWindow title="关系图谱 / RELATION GRAPH">
+          <p className="kc-panel">
+            还没有怪谈。先去档案馆导入一两篇，再回来看它们之间的关系。
+          </p>
+        </RetroWindow>
         <ModeBanner />
-        <p className="border border-neutral-800 px-4 py-6 text-sm text-neutral-500">
-          还没有怪谈。先去档案馆导入一两篇，再回来看它们之间的关系。
-        </p>
-      </section>
+      </div>
     )
   }
 
   const edgeStory = (id: string) => stories.find((s) => s.id === id) ?? null
 
   return (
-    <section className="space-y-4">
-      <header className="space-y-2">
-        <div className="flex flex-wrap items-baseline justify-between gap-3">
-          <h1 className="text-2xl font-semibold text-neutral-50">关系图谱</h1>
-          <p className="text-xs text-neutral-500">
-            {stories.length} 个节点 · {baseGraph.edges.length} 条关系 · 虚线为 AI 推测
-          </p>
-        </div>
-        <p className="text-sm text-neutral-500">
-          节点可拖动，滚轮缩放，空白处拖动画布。点节点看它，点连线看这条关系是怎么来的。
-        </p>
-        {/*
-          诚实说明一个取舍：手机屏宽放不下 8 张 208px 的卡片。
-          缩到能全看见时字只剩 6px，等于看不了；所以保住可读的字号，
-          让画面一次显示一部分，其余靠拖动。这里明说，不假装"全部可见"。
-        */}
-        {shellSize.w > 0 && shellSize.w < 420 && (
-          <p className="text-xs text-neutral-600">
-            屏幕较窄，一次显示不完所有节点；保住字号不缩到看不清，其余拖动查看。
-          </p>
-        )}
-        <ModeBanner />
-      </header>
+    <div className="kc-index">
+      <div className="kc-split kc-split-wide">
+        <RetroWindow title="关系图谱 / RELATION GRAPH">
+          <div className="kc-map-meta" style={{ marginBottom: 6 }}>
+            <span>
+              节点 <b>{stories.length}</b>
+            </span>
+            <span>
+              关系 <b>{baseGraph.edges.length}</b>
+            </span>
+            <span>虚线为 AI 推测</span>
+            <span>拖节点 · 滚轮缩放 · 点节点看邻接 · 点连线看解释</span>
+          </div>
 
-      <div className="grid gap-3 lg:grid-cols-[1fr_20rem]">
-        <div ref={attachShell} className="kc-graph-shell h-[32rem] border border-neutral-800 bg-neutral-950 sm:h-[36rem]">
-          <ReactFlow<StoryNode, RelationEdge>
-            nodes={nodesView}
-            edges={edgesView}
-            onNodesChange={onNodesChange}
-            onEdgesChange={onEdgesChange}
-            onNodeClick={handleNodeClick}
-            onEdgeClick={handleEdgeClick}
-            onPaneClick={clearSelection}
-            onInit={setInstance}
-            nodeTypes={NODE_TYPES}
-            /*
-              不用 fitView 属性：它只在挂载时跑一次，那时节点还没量好，
-              而且缩小到极限后会把画面锚在左上角，手机上八个节点有七个在画外。
-              改成由容器尺寸 + 节点就绪来驱动（见下面的 fitToScreen），
-              每次都以包围盒中心为锚点，永远不会只露出一角。
-            */
-            minZoom={0.15}
-            maxZoom={2.4}
-            nodesConnectable={false}
-            elementsSelectable
-            proOptions={{ hideAttribution: false }}
-            defaultEdgeOptions={{ type: 'default' }}
+          {/*
+            诚实说明一个取舍：手机屏宽放不下 8 张 208px 的卡片。
+            缩到能全看见时字只剩 6px，等于看不了；所以保住可读的字号，
+            让画面一次显示一部分，其余靠拖动。这里明说，不假装"全部可见"。
+          */}
+          {shellSize.w > 0 && shellSize.w < 420 && (
+            <p className="kc-stat-note" style={{ marginBottom: 6 }}>
+              屏幕较窄，一次显示不完所有节点；保住字号不缩到看不清，其余拖动查看。
+            </p>
+          )}
+
+          <div
+            ref={attachShell}
+            className="kc-graph-shell kc-graph-canvas"
           >
-            <Background variant={BackgroundVariant.Dots} gap={22} size={1} color="#262626" />
-            <Controls showInteractive={false} className="kc-graph-controls" />
-            {/*
-              曾经挂过 MiniMap，但它固定在右下角叠加，正好压在最后一张卡片上，
-              挡住标题与字数。个位数节点的图谱不需要缩略图导航，
-              去掉之后画面干净，节点也不再被遮。
-            */}
-          </ReactFlow>
-        </div>
+            <ReactFlow<StoryNode, RelationEdge>
+              nodes={nodesView}
+              edges={edgesView}
+              onNodesChange={onNodesChange}
+              onEdgesChange={onEdgesChange}
+              onNodeClick={handleNodeClick}
+              onEdgeClick={handleEdgeClick}
+              onPaneClick={clearSelection}
+              onInit={setInstance}
+              nodeTypes={NODE_TYPES}
+              /*
+                不用 fitView 属性：它只在挂载时跑一次，那时节点还没量好，
+                而且缩小到极限后会把画面锚在左上角，手机上八个节点有七个在画外。
+                改成由容器尺寸 + 节点就绪来驱动（见下面的 fitToScreen），
+                每次都以包围盒中心为锚点，永远不会只露出一角。
+              */
+              minZoom={0.15}
+              maxZoom={2.4}
+              nodesConnectable={false}
+              elementsSelectable
+              proOptions={{ hideAttribution: false }}
+              defaultEdgeOptions={{ type: 'default' }}
+            >
+              <Background variant={BackgroundVariant.Dots} gap={22} size={1} color="rgba(146,148,139,0.16)" />
+              <Controls showInteractive={false} className="kc-graph-controls" />
+              {/*
+                曾经挂过 MiniMap，但它固定在右下角叠加，正好压在最后一张卡片上，
+                挡住标题与字数。个位数节点的图谱不需要缩略图导航，
+                去掉之后画面干净，节点也不再被遮。
+              */}
+            </ReactFlow>
+          </div>
+        </RetroWindow>
 
-        <aside className="space-y-3">
+        <aside className="kc-map-side">
           {!selectedNode && !selectedEdge && (
-            <div className="border border-neutral-800 px-4 py-4 text-xs leading-relaxed text-neutral-500">
-              <p className="text-neutral-300">看图建议</p>
-              <ul className="mt-2 list-inside list-disc space-y-1">
-                <li>节点越靠在一起，说明它们共享的元素越多</li>
-                <li>虚线是 AI 推测出来的关系，还没有人确认过</li>
-                <li>孤立在角落的节点，目前还没有任何关系和别人相连</li>
-              </ul>
+            <div className="kc-panel">
+              <p className="kc-panel-h">看图建议 / HINTS</p>
+              <p className="kc-map-note">
+                · 节点越靠在一起，说明它们共享的元素越多
+                <br />· 虚线是 AI 推测出来的关系，还没有人确认过
+                <br />· 孤立在角落的节点，目前还没有任何关系和别人相连
+              </p>
             </div>
           )}
 
           {selectedNode && (
-            <div className="space-y-3 border border-neutral-700 px-4 py-4">
-              <div className="space-y-1">
-                <p className="text-[10px] tracking-wider text-neutral-500 uppercase">怪谈</p>
-                <h2 className="text-base leading-snug text-neutral-100">{selectedNode.title}</h2>
-              </div>
-              <dl className="space-y-1 text-xs text-neutral-400">
-                <div className="flex gap-2">
-                  <dt className="w-14 shrink-0 text-neutral-600">来源</dt>
+            <div className="kc-panel">
+              <p className="kc-panel-h">怪谈 / NODE</p>
+              <p className="kc-node-code">{codes.get(selectedNode.id)}</p>
+              <p className="kc-node-title">{selectedNode.title}</p>
+              <dl className="kc-node-meta">
+                <div>
+                  <dt>来源</dt>
                   <dd>{STORY_SOURCE_LABEL[selectedNode.sourceType]}</dd>
                 </div>
-                <div className="flex gap-2">
-                  <dt className="w-14 shrink-0 text-neutral-600">字数</dt>
+                <div>
+                  <dt>字数</dt>
                   <dd>{selectedNode.body.length}</dd>
                 </div>
-                <div className="flex gap-2">
-                  <dt className="w-14 shrink-0 text-neutral-600">关系</dt>
-                  <dd>{baseGraph.edges.filter((e) => e.source === selectedNode.id || e.target === selectedNode.id).length} 条</dd>
+                <div>
+                  <dt>关系</dt>
+                  <dd>
+                    {baseGraph.edges.filter((e) => e.source === selectedNode.id || e.target === selectedNode.id).length} 条
+                  </dd>
                 </div>
               </dl>
-              {selectedNode.summary && (
-                <p className="border-t border-neutral-900 pt-2 text-xs leading-relaxed text-neutral-400">
-                  {selectedNode.summary}
-                </p>
-              )}
+              {selectedNode.summary && <p className="kc-map-note">{selectedNode.summary}</p>}
               {selectedNode.aiGenerated && (
-                <p className="text-[11px] text-neutral-500">
-                  AI 生成 · {selectedNode.aiModel ?? '模型未知'}
-                </p>
+                <p className="kc-map-note">AI 生成 · {selectedNode.aiModel ?? '模型未知'}</p>
               )}
-              <Link
-                to={`/archive/${selectedNode.id}`}
-                className="inline-block border border-neutral-700 px-3 py-1.5 text-xs text-neutral-200 hover:border-neutral-500"
-              >
-                打开详情
+              <Link to={`/archive/${selectedNode.id}`} className="kc-link">
+                打开档案 →
               </Link>
             </div>
           )}
 
           {selectedEdge && (
-            <div className="space-y-3 border border-neutral-700 px-4 py-4">
-              <div className="space-y-1">
-                <p className="text-[10px] tracking-wider text-neutral-500 uppercase">关系</p>
-                <p className="text-sm text-neutral-100">
-                  {edgeStory(selectedEdge.fromStoryId)?.title ?? '（已删除）'}
-                  <span className="mx-2 text-neutral-600">→</span>
-                  {edgeStory(selectedEdge.toStoryId)?.title ?? '（已删除）'}
-                </p>
-              </div>
-              <dl className="space-y-1 text-xs text-neutral-400">
-                <div className="flex gap-2">
-                  <dt className="w-14 shrink-0 text-neutral-600">类型</dt>
+            <div className="kc-panel">
+              <p className="kc-panel-h">关系 / EDGE</p>
+              <p className="kc-node-title">
+                {edgeStory(selectedEdge.fromStoryId)?.title ?? '（已删除）'}
+                <span className="kc-dir-no" style={{ flex: 'none', margin: '0 6px' }}>
+                  →
+                </span>
+                {edgeStory(selectedEdge.toStoryId)?.title ?? '（已删除）'}
+              </p>
+              <dl className="kc-node-meta">
+                <div>
+                  <dt>类型</dt>
                   <dd>{RELATION_TYPE_LABEL[selectedEdge.type]}</dd>
                 </div>
-                <div className="flex gap-2">
-                  <dt className="w-14 shrink-0 text-neutral-600">状态</dt>
+                <div>
+                  <dt>状态</dt>
                   <dd>
                     {/* 状态本身已经是「AI 推测」，后面只补一句"还没人确认过"的说明，不重复说一遍 */}
                     {RELATION_STATUS_LABEL[selectedEdge.status]}
-                    {selectedEdge.status === 'ai-suggested' && (
-                      <span className="ml-1 text-neutral-600">还没人确认过</span>
-                    )}
+                    {selectedEdge.status === 'ai-suggested' && <span> · 还没人确认过</span>}
                   </dd>
                 </div>
-                <div className="flex gap-2">
-                  <dt className="w-14 shrink-0 text-neutral-600">建立</dt>
+                <div>
+                  <dt>建立</dt>
                   <dd>{selectedEdge.origin === 'ai' ? 'AI' : '手动'}</dd>
                 </div>
               </dl>
-              <p className="border-t border-neutral-900 pt-2 text-xs leading-relaxed text-neutral-400">
+              <p className="kc-map-note">
                 {selectedEdge.description || '这条关系没有写解释。'}
               </p>
             </div>
           )}
 
-          <p className="text-[11px] leading-relaxed text-neutral-600">
-            图谱只读取数据，不改数据。
-            {isDemoMode
-              ? '演示模式下位置由本地数据现算，同一批怪谈每次进来看都一样。'
-              : '位置由确定性布局算出，同一批怪谈每次进来看都一样。'}
-          </p>
+          <div className="kc-panel">
+            <p className="kc-panel-h">说明 / NOTES</p>
+            <p className="kc-map-note">
+              图谱只读取数据，不改数据。
+              {isDemoMode
+                ? '演示模式下位置由本地数据现算，同一批怪谈每次进来看都一样。'
+                : '位置由确定性布局算出，同一批怪谈每次进来看都一样。'}
+            </p>
+          </div>
         </aside>
       </div>
-    </section>
+
+      <ModeBanner />
+    </div>
   )
 }
 

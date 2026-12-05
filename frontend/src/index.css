@@ -35,21 +35,21 @@ body {
 
 .kc-graph-shell {
   /* xyflow 自带浅色主题变量，这里整片改成深色 */
-  --xy-background-color: #0a0a0a;
-  --xy-background-color-default: #0a0a0a;
-  --xy-edge-stroke: #525252;
-  --xy-edge-stroke-default: #525252;
-  --xy-edge-stroke-selected: #e5e5e5;
-  --xy-node-background-color: #171717;
-  --xy-node-border: 1px solid #404040;
-  --xy-node-color: #e5e5e5;
-  --xy-handle-background-color: #737373;
-  --xy-selection-background-color: rgba(229, 229, 229, 0.06);
-  --xy-controls-button-background-color: #171717;
-  --xy-controls-button-background-color-hover: #262626;
-  --xy-controls-button-color: #d4d4d4;
-  --xy-controls-button-border-color: #404040;
-  --xy-minimap-background-color: #0f0f0f;
+  --xy-background-color: #111311;
+  --xy-background-color-default: #111311;
+  --xy-edge-stroke: #55584f;
+  --xy-edge-stroke-default: #55584f;
+  --xy-edge-stroke-selected: #d4d1c4;
+  --xy-node-background-color: #292c27;
+  --xy-node-border: 1px solid #55584f;
+  --xy-node-color: #d4d1c4;
+  --xy-handle-background-color: #85867d;
+  --xy-selection-background-color: rgba(212, 209, 196, 0.06);
+  --xy-controls-button-background-color: #292c27;
+  --xy-controls-button-background-color-hover: #20241f;
+  --xy-controls-button-color: #d4d1c4;
+  --xy-controls-button-border-color: #55584f;
+  --xy-minimap-background-color: #20241f;
 }
 
 .kc-graph-shell .react-flow__node {
@@ -122,72 +122,14 @@ body {
   -webkit-user-select: none;
 }
 
-/* ---------- 自定义怪谈节点 ---------- */
-
-.kc-story-node {
-  width: 208px;
-  min-height: 54px;
-  padding: 9px 11px 8px;
-  background-color: #131313;
-  border: 1px solid #3d3d3d;
-  border-radius: 2px;
-  color: #e5e5e5;
-  text-align: left;
-}
-
-.kc-story-node-selected {
-  border-color: #e5e5e5;
-  box-shadow: 0 0 0 1px #e5e5e5;
-}
-
-.kc-story-node-title {
-  margin: 0;
-  font-size: 12.5px;
-  line-height: 1.35;
-  font-weight: 500;
-  overflow: hidden;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  word-break: break-word;
-}
-
-.kc-story-node-meta {
-  margin-top: 5px;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px;
-  font-size: 10.5px;
-  color: #8a8a8a;
-  font-variant-numeric: tabular-nums;
-}
-
-.kc-story-node-dot {
-  color: #404040;
-}
-
-.kc-story-node-ai {
-  margin: 5px 0 0;
-  display: inline-block;
-  padding: 0 4px;
-  font-size: 9.5px;
-  letter-spacing: 0.06em;
-  color: #d4d4d4;
-  border: 1px solid #525252;
-}
-
-.kc-story-node-idle {
-  margin: 5px 0 0;
-  font-size: 9.5px;
-  letter-spacing: 0.06em;
-  color: #5a5a5a;
-}
-
+/*
+ * 节点卡片的皮肤在 src/styles/retro.css（跟全站 token 放一起），
+ * 这里只留 xyflow 专属的连接点样式。
+ */
 .kc-story-handle {
   width: 5px;
   height: 5px;
-  background-color: #4a4a4a;
+  background-color: #85867d;
   border: none;
   opacity: 0;
 }

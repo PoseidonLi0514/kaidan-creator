@@ -12,6 +12,8 @@ import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import ModeBanner from '../components/ModeBanner'
+import RetroButton from '../components/retro/RetroButton'
+import RetroWindow from '../components/retro/RetroWindow'
 import {
   applyBackup,
   buildBackup,
@@ -122,196 +124,185 @@ export default function DataPage() {
   }
 
   return (
-    <section className="space-y-8">
-      <nav className="text-xs text-neutral-500">
-        <Link to="/" className="hover:text-neutral-300">
-          首页
-        </Link>
-        <span className="mx-2">/</span>
-        <span className="text-neutral-400">数据管理</span>
-      </nav>
+    <div className="kc-index">
+      <RetroWindow title="数据管理 / DATA">
+        <nav className="kc-stat-note">
+          <Link to="/" className="kc-link">
+            ← 首页
+          </Link>
+          <span style={{ marginLeft: 8 }}>
+            {repository.info.label} · {repository.mapStorageNote()}
+          </span>
+        </nav>
 
-      <header className="space-y-2">
-        <h1 className="text-2xl font-semibold text-neutral-50">数据管理</h1>
-        <p className="text-xs text-neutral-500">
-          {repository.info.label} · {repository.mapStorageNote()}
-        </p>
-        <ModeBanner />
-      </header>
-
-      {error && (
-        <p className="border border-red-900/60 bg-red-950/20 px-4 py-3 text-sm text-red-300">{error}</p>
-      )}
-
-      {/* 导出 */}
-      <section className="space-y-3 border border-neutral-800 p-4">
-        <h2 className="text-sm text-neutral-300">导出全部数据</h2>
-        <p className="text-xs leading-relaxed text-neutral-500">
-          把怪谈、元素、关系和地图坐标打包成一个 JSON 文件下载。文件带版本号和导出时间，
-          导入时会先校验这两项。原文原样导出，不做任何改写。
-        </p>
-        <button
-          type="button"
-          onClick={doExport}
-          disabled={busy}
-          className="border border-neutral-600 px-3 py-1.5 text-sm text-neutral-100 hover:border-neutral-400 disabled:opacity-50"
-        >
-          导出为 JSON 文件
-        </button>
-        {exportDone && (
-          <p className="text-xs text-emerald-300">已下载 {exportDone}</p>
+        {error && (
+          <p className="kc-panel" style={{ marginTop: 6, color: 'var(--accent-red)' }}>
+            {error}
+          </p>
         )}
-      </section>
 
-      {/* 导入 */}
-      <section className="space-y-3 border border-neutral-800 p-4">
-        <h2 className="text-sm text-neutral-300">从 JSON 文件导入</h2>
-        <p className="text-xs leading-relaxed text-neutral-500">
-          先整份校验格式和版本号，有任何一个条目不合法就整份不导。校验通过后，
-          如果本机已有同 id 的记录，由你决定覆盖还是跳过。
-        </p>
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept="application/json,.json"
-          onChange={(e) => void onPickFile(e.target.files?.[0] ?? null)}
-          className="block w-full max-w-sm text-xs text-neutral-400 file:mr-3 file:border file:border-neutral-600 file:bg-transparent file:px-3 file:py-1.5 file:text-xs file:text-neutral-200 hover:file:border-neutral-400"
-        />
-
-        {issues.length > 0 && (
-          <div className="border border-red-900/60 bg-red-950/20 p-3">
-            <p className="text-xs text-red-300">校验未通过，整份不导入（{issues.length} 处问题）：</p>
-            <ul className="mt-2 max-h-40 space-y-1 overflow-y-auto text-xs text-red-400/90">
-              {issues.slice(0, 20).map((iss, i) => (
-                <li key={`${iss.item}-${i}`}>
-                  <span className="text-red-300">{iss.item}</span> — {iss.problem}
-                </li>
-              ))}
-              {issues.length > 20 && <li>… 其余 {issues.length - 20} 处同类问题</li>}
-            </ul>
+        {/* 导出 */}
+        <div className="kc-panel" style={{ marginTop: 6 }}>
+          <p className="kc-panel-h">导出全部数据 / EXPORT</p>
+          <p className="kc-map-note">
+            把怪谈、元素、关系和地图坐标打包成一个 JSON 文件下载。文件带版本号和导出时间，
+            导入时会先校验这两项。原文原样导出，不做任何改写。
+          </p>
+          <div className="kc-toolbar" style={{ marginTop: 6 }}>
+            <RetroButton onClick={() => void doExport()} disabled={busy}>
+              导出为 JSON 文件
+            </RetroButton>
+            {exportDone && <span className="kc-map-note">已下载 {exportDone}</span>}
           </div>
-        )}
+        </div>
 
-        {pending && (
-          <div className="space-y-3 border border-neutral-700 p-3">
-            <p className="text-xs text-neutral-300">
-              校验通过。版本 {pending.version} · 导出于 {new Date(pending.exportedAt).toLocaleString()} ·{' '}
-              {fmtCount(pending.counts.stories)} 怪谈 / {fmtCount(pending.counts.elements)} 元素 /{' '}
-              {fmtCount(pending.counts.relations)} 关系 / {fmtCount(pending.counts.mapPositions)} 坐标
-            </p>
-            <div className="space-y-1.5">
-              <p className="text-xs text-neutral-400">冲突处理（本机已有同 id 记录时）：</p>
-              <label className="flex items-start gap-2 text-xs text-neutral-300">
+        {/* 导入 */}
+        <div className="kc-panel" style={{ marginTop: 6 }}>
+          <p className="kc-panel-h">从 JSON 文件导入 / IMPORT</p>
+          <p className="kc-map-note">
+            先整份校验格式和版本号，有任何一个条目不合法就整份不导。校验通过后，
+            如果本机已有同 id 的记录，由你决定覆盖还是跳过。
+          </p>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="application/json,.json"
+            onChange={(e) => void onPickFile(e.target.files?.[0] ?? null)}
+            className="kc-file"
+            aria-label="选择备份文件"
+          />
+
+          {issues.length > 0 && (
+            <div className="kc-panel" style={{ marginTop: 6 }}>
+              <p className="kc-map-note" style={{ color: 'var(--accent-red)' }}>
+                校验未通过，整份不导入（{issues.length} 处问题）：
+              </p>
+              <ul className="kc-map-note" style={{ marginTop: 4, paddingLeft: 16 }}>
+                {issues.slice(0, 20).map((iss, i) => (
+                  <li key={`${iss.item}-${i}`}>
+                    {iss.item} — {iss.problem}
+                  </li>
+                ))}
+                {issues.length > 20 && <li>… 其余 {issues.length - 20} 处同类问题</li>}
+              </ul>
+            </div>
+          )}
+
+          {pending && (
+            <div className="kc-panel" style={{ marginTop: 6 }}>
+              <p className="kc-map-note" style={{ color: 'var(--text-main)' }}>
+                校验通过。版本 {pending.version} · 导出于{' '}
+                {new Date(pending.exportedAt).toLocaleString()} · {fmtCount(pending.counts.stories)} 怪谈 /{' '}
+                {fmtCount(pending.counts.elements)} 元素 / {fmtCount(pending.counts.relations)} 关系 /{' '}
+                {fmtCount(pending.counts.mapPositions)} 坐标
+              </p>
+              <p className="kc-map-note" style={{ marginTop: 6 }}>
+                冲突处理（本机已有同 id 记录时）：
+              </p>
+              <label className="kc-map-note" style={{ display: 'flex', gap: 6, marginTop: 4 }}>
                 <input
                   type="radio"
                   name="policy"
                   checked={policy === 'skip'}
                   onChange={() => setPolicy('skip')}
-                  className="mt-0.5"
                 />
                 <span>
                   跳过：保留本机记录，文件里同 id 的那条不导入（推荐，最安全）
                 </span>
               </label>
-              <label className="flex items-start gap-2 text-xs text-neutral-300">
+              <label className="kc-map-note" style={{ display: 'flex', gap: 6, marginTop: 4 }}>
                 <input
                   type="radio"
                   name="policy"
                   checked={policy === 'overwrite'}
                   onChange={() => setPolicy('overwrite')}
-                  className="mt-0.5"
                 />
                 <span>
                   覆盖：删除本机同 id 记录，按文件内容重建。怪谈的 id 会变，指向它的元素、关系、
                   地图坐标会跟着重映射；重建的记录时间戳按导入时刻记。
                 </span>
               </label>
+              <div className="kc-toolbar" style={{ marginTop: 6 }}>
+                <RetroButton onClick={() => void doImport()} disabled={importing}>
+                  {importing ? '导入中…' : '执行导入'}
+                </RetroButton>
+              </div>
             </div>
-            <button
-              type="button"
-              onClick={() => void doImport()}
-              disabled={importing}
-              className="border border-neutral-600 px-3 py-1.5 text-sm text-neutral-100 hover:border-neutral-400 disabled:opacity-50"
-            >
-              执行导入
-            </button>
-          </div>
-        )}
+          )}
 
-        {report && (
-          <div className="border border-emerald-900/60 bg-emerald-950/20 p-3 text-xs leading-relaxed text-emerald-200">
-            <p>
-              导入完成：怪谈 新建 {report.storiesCreated} / 覆盖 {report.storiesOverwritten} / 跳过{' '}
-              {report.storiesSkipped}；元素 {report.elementsCreated}/{report.elementsOverwritten}/
-              {report.elementsSkipped}；关系 {report.relationsCreated}/{report.relationsOverwritten}/
-              {report.relationsSkipped}；恢复地图坐标 {report.positionsRestored} 条。
-            </p>
-            {report.notes.map((n, i) => (
-              <p key={i} className="mt-1 text-emerald-300/80">
-                {n}
+          {report && (
+            <div className="kc-panel" style={{ marginTop: 6 }}>
+              <p className="kc-map-note" style={{ color: 'var(--text-main)' }}>
+                导入完成：怪谈 新建 {report.storiesCreated} / 覆盖 {report.storiesOverwritten} / 跳过{' '}
+                {report.storiesSkipped}；元素 {report.elementsCreated}/{report.elementsOverwritten}/
+                {report.elementsSkipped}；关系 {report.relationsCreated}/{report.relationsOverwritten}/
+                {report.relationsSkipped}；恢复地图坐标 {report.positionsRestored} 条。
               </p>
-            ))}
-          </div>
-        )}
-      </section>
-
-      {/* 清空 */}
-      <section className="space-y-3 border border-red-900/60 p-4">
-        <h2 className="text-sm text-red-300">清空全部数据</h2>
-        <p className="text-xs leading-relaxed text-neutral-500">
-          删除所有怪谈（元素和关系随之删除）以及地图坐标。这一步不可撤销。
-          <span className="text-neutral-300">恢复的唯一办法是之前导出过备份文件，再从 JSON 导入回来。</span>
-        </p>
-        {cleared && (
-          <p className="text-xs text-amber-300">已清空。如果之前导出过备份，可以用上面的导入功能恢复。</p>
-        )}
-        {!confirmingClear && (
-          <button
-            type="button"
-            onClick={() => {
-              setConfirmingClear(true)
-              setClearAck(false)
-              setCleared(false)
-            }}
-            disabled={busy}
-            className="border border-red-800 px-3 py-1.5 text-sm text-red-200 hover:border-red-500 disabled:opacity-50"
-          >
-            清空…
-          </button>
-        )}
-        {confirmingClear && (
-          <div className="space-y-2 border border-red-800/70 bg-red-950/20 p-3">
-            <p className="text-xs text-red-200">
-              确认要删除全部数据吗？删除后无法从系统里找回；只有导出过的 JSON 备份能恢复内容。
-            </p>
-            <label className="flex items-center gap-2 text-xs text-neutral-200">
-              <input
-                type="checkbox"
-                checked={clearAck}
-                onChange={(e) => setClearAck(e.target.checked)}
-              />
-              我知道这一步不可恢复
-            </label>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={() => void doClear()}
-                disabled={!clearAck || busy}
-                className="border border-red-600 px-3 py-1.5 text-sm text-red-100 hover:border-red-400 disabled:opacity-40"
-              >
-                确认清空
-              </button>
-              <button
-                type="button"
-                onClick={() => setConfirmingClear(false)}
-                className="border border-neutral-600 px-3 py-1.5 text-sm text-neutral-300 hover:border-neutral-400"
-              >
-                取消
-              </button>
+              {report.notes.map((n, i) => (
+                <p key={i} className="kc-map-note">
+                  {n}
+                </p>
+              ))}
             </div>
-          </div>
-        )}
-      </section>
-    </section>
+          )}
+        </div>
+
+        {/* 清空 */}
+        <div className="kc-panel" style={{ marginTop: 6 }}>
+          <p className="kc-panel-h" style={{ color: 'var(--accent-red)' }}>
+            清空全部数据 / CLEAR
+          </p>
+          <p className="kc-map-note">
+            删除所有怪谈（元素和关系随之删除）以及地图坐标。这一步不可撤销。
+            <span style={{ color: 'var(--text-main)' }}>
+              恢复的唯一办法是之前导出过备份文件，再从 JSON 导入回来。
+            </span>
+          </p>
+          {cleared && (
+            <p className="kc-map-note">已清空。如果之前导出过备份，可以用上面的导入功能恢复。</p>
+          )}
+          {!confirmingClear && (
+            <div className="kc-toolbar" style={{ marginTop: 6 }}>
+              <RetroButton
+                onClick={() => {
+                  setConfirmingClear(true)
+                  setClearAck(false)
+                  setCleared(false)
+                }}
+                disabled={busy}
+              >
+                清空…
+              </RetroButton>
+            </div>
+          )}
+          {confirmingClear && (
+            <div className="kc-panel" style={{ marginTop: 6, borderColor: 'var(--accent-red)' }}>
+              <p className="kc-map-note" style={{ color: 'var(--text-main)' }}>
+                确认要删除全部数据吗？删除后无法从系统里找回；只有导出过的 JSON 备份能恢复内容。
+              </p>
+              <label
+                className="kc-map-note"
+                style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 6 }}
+              >
+                <input
+                  type="checkbox"
+                  checked={clearAck}
+                  onChange={(e) => setClearAck(e.target.checked)}
+                />
+                我知道这一步不可恢复
+              </label>
+              <div className="kc-toolbar" style={{ marginTop: 6 }}>
+                <RetroButton onClick={() => void doClear()} disabled={!clearAck || busy}>
+                  确认清空
+                </RetroButton>
+                <RetroButton onClick={() => setConfirmingClear(false)}>取消</RetroButton>
+              </div>
+            </div>
+          )}
+        </div>
+      </RetroWindow>
+
+      <ModeBanner />
+    </div>
   )
 }

@@ -1,0 +1,139 @@
+{
+  "dataSet": {
+    "seeded": 8,
+    "imported": 1,
+    "seedCommand": "cd backend && .\\.venv\\Scripts\\python.exe tools\\seed_grade_test.py 8 \"M3-验收-\" \"..\\tmp\\m4a-seed-ids.txt\"",
+    "importSample": "tmp/m4a-import-sample.txt（通过 ImportPanel 的文件选择导入）",
+    "cleanupCommand": "Get-Content tmp/m4a-seed-ids.txt | ForEach-Object { Invoke-RestMethod -Method Delete -Uri (\"http://127.0.0.1:8000/api/stories/\" + $_.Trim()) } ; Invoke-RestMethod -Method Delete -Uri http://127.0.0.1:8000/api/map-positions"
+  },
+  "directoryListing": {
+    "columns": [
+      "编号",
+      "标题",
+      "来源",
+      "字数",
+      "入库时间",
+      "状态",
+      "操作"
+    ],
+    "rowCount": 8,
+    "codes": [
+      "KC-0008",
+      "KC-0007",
+      "KC-0006",
+      "KC-0005",
+      "KC-0004",
+      "KC-0003",
+      "KC-0002",
+      "KC-0001"
+    ]
+  },
+  "walkthrough": {
+    "search": {
+      "keyword": "M3-验收-002",
+      "rowsAfter": 1,
+      "titles": [
+        "M3-验收-002"
+      ]
+    },
+    "filterManual": {
+      "activeFilter": [
+        "手工录入"
+      ],
+      "rowsAfter": 8
+    },
+    "importPreview": {
+      "ready": true,
+      "title": "M4a 验收用怪谈"
+    },
+    "importLandsOnDetail": {
+      "hash": "#/archive/story_adebbf2a-0535-45a4-881c-1197fbd7b226",
+      "windowTitle": "KC-0009 · M4a 验收用怪谈_□×← 返回档案馆KC-0009M4a "
+    },
+    "folds": {
+      "0": {
+        "id": "elements",
+        "afterFirstClick": {
+          "expanded": "true",
+          "bodyPresent": true
+        }
+      },
+      "1": {
+        "id": "elements",
+        "afterSecondClick": {
+          "expanded": "false",
+          "bodyPresent": false
+        }
+      },
+      "2": {
+        "id": "relations",
+        "afterFirstClick": {
+          "expanded": "true",
+          "bodyPresent": true
+        }
+      },
+      "3": {
+        "id": "relations",
+        "afterSecondClick": {
+          "expanded": "false",
+          "bodyPresent": false
+        }
+      },
+      "4": {
+        "id": "body",
+        "afterFirstClick": {
+          "expanded": "false",
+          "bodyPresent": false
+        }
+      },
+      "5": {
+        "id": "body",
+        "afterSecondClick": {
+          "expanded": "true",
+          "bodyPresent": true
+        }
+      },
+      "name": "三块折叠/展开"
+    },
+    "backToList": {
+      "hash": "#/archive",
+      "rowCount": 9,
+      "importedCode": "KC-0009"
+    },
+    "filterTxt": {
+      "rowsAfter": 1,
+      "titles": [
+        "M4a 验收用怪谈"
+      ]
+    }
+  },
+  "numberingConsistency": {
+    "archiveCode": "KC-0009",
+    "mapNodeCode": "KC-0009",
+    "mapNodeTitle": "M4a 验收用怪谈",
+    "same": true
+  },
+  "mobile": {
+    "archive": {
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "overflow": false
+    },
+    "detail": {
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "overflow": false
+    }
+  },
+  "screenshots": [
+    "docs/screenshots/m4a-archive-1280x900.png",
+    "docs/screenshots/m4a-archive-390x844.png",
+    "docs/screenshots/m4a-detail-1280x900.png",
+    "docs/screenshots/m4a-detail-390x844.png",
+    "docs/screenshots/m4a-archive-search.png",
+    "docs/screenshots/m4a-archive-filter-txt.png",
+    "docs/screenshots/m4a-archive-import-preview.png",
+    "docs/screenshots/m4a-detail-folded.png",
+    "docs/screenshots/m4a-map-node-code.png"
+  ]
+}

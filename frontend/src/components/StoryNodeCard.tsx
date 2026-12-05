@@ -2,8 +2,11 @@
  * 图谱里的一个怪谈节点。
  *
  * 为什么不用 xyflow 自带的 default 节点：默认节点只能显示一行文字，
- * 而这里需要同时表达四件事——标题、来源、体量、AI 标记。
+ * 而这里需要同时表达四件事——编号、标题、来源、体量、AI 标记。
  * 用一个自定义节点把这些一次画完，比在页面上叠 tooltip 更直接。
+ *
+ * 编号（KC-0001）与档案馆列表、探索地图上的节点编号同一套，
+ * 看图时能直接对回档案。
  */
 
 import { Handle, Position, type NodeProps } from '@xyflow/react'
@@ -11,7 +14,7 @@ import { STORY_SOURCE_LABEL } from '../types/domain'
 import type { StoryNode } from '../types/graph'
 
 export default function StoryNodeCard({ data, selected }: NodeProps<StoryNode>) {
-  const { title, sourceType, aiGenerated, aiModel, degree, chars } = data
+  const { code, title, sourceType, aiGenerated, aiModel, degree, chars } = data
 
   return (
     <div className={`kc-story-node${selected ? ' kc-story-node-selected' : ''}`}>
@@ -25,6 +28,8 @@ export default function StoryNodeCard({ data, selected }: NodeProps<StoryNode>) 
       <Handle id="t-right" type="target" position={Position.Right} className="kc-story-handle" />
       <Handle id="t-bottom" type="target" position={Position.Bottom} className="kc-story-handle" />
       <Handle id="t-left" type="target" position={Position.Left} className="kc-story-handle" />
+
+      {code && <p className="kc-story-node-code">{code}</p>}
 
       <p className="kc-story-node-title" title={title}>
         {title}

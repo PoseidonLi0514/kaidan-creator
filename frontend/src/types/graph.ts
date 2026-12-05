@@ -9,6 +9,8 @@ import type { Edge, Node } from '@xyflow/react'
 import type { StorySourceType } from './domain'
 
 export interface StoryNodeData extends Record<string, unknown> {
+  /** 档案编号（KC-0001 这类），与档案馆列表、探索地图一致 */
+  code: string
   title: string
   sourceType: StorySourceType
   aiGenerated: boolean

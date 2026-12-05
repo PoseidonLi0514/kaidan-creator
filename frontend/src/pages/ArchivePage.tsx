@@ -1,15 +1,36 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import ImportPanel from '../components/ImportPanel'
 import ModeBanner from '../components/ModeBanner'
+import RetroButton from '../components/retro/RetroButton'
+import RetroInput from '../components/retro/RetroInput'
+import RetroWindow from '../components/retro/RetroWindow'
+import { useStoryCodes } from '../lib/useStoryCodes'
 import { useAppStore } from '../store/useAppStore'
-import { SOURCE_OPTIONS, SOURCE_TAB_LABEL, STORY_SOURCE_LABEL } from '../types/domain'
+import {
+  SOURCE_OPTIONS,
+  SOURCE_TAB_LABEL,
+  STORY_SOURCE_LABEL,
+  type Story,
+} from '../types/domain'
 
 function formatDate(iso: string): string {
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return iso
   const p = (n: number) => String(n).padStart(2, '0')
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`
+}
+
+/**
+ * 档案状态。只用档案自带字段推，不额外查库：
+ * - AI 生成：产出方是模型，标出来免得和手写的混在一起
+ * - 已索引：有摘要或标签，检索时能命中
+ * - 仅原文：只有正文，摘要与标签都空
+ */
+function statusOf(story: Story): { label: string; accent: boolean } {
+  if (story.aiGenerated) return { label: 'AI 生成', accent: true }
+  if (story.summary || story.tags.length > 0) return { label: '已索引', accent: false }
+  return { label: '仅原文', accent: false }
 }
 
 export default function ArchivePage() {
@@ -22,123 +43,122 @@ export default function ArchivePage() {
   const loadStories = useAppStore((s) => s.loadStories)
   const removeStory = useAppStore((s) => s.removeStory)
 
+  const [pendingId, setPendingId] = useState<string | null>(null)
+
   useEffect(() => {
     void loadStories()
   }, [loadStories])
 
-  return (
-    <section className="space-y-8">
-      <header className="space-y-3">
-        <h1 className="text-2xl font-semibold text-neutral-50">怪谈档案馆</h1>
-        <p className="text-sm text-neutral-500">
-          这里存放你导入的原始怪谈。原文逐字保留，摘要与标签只是索引，不替代正文。
-        </p>
-        <ModeBanner />
-      </header>
+  /*
+   * 编号必须按全量算，不能用 store 里那一份：
+   * store 的 stories 带着筛选条件，用筛选后的列表编号会和地图上的编号对不上。
+   * 地图是按全量编号的（见 lib/storyCode.ts），这里保持同一口径。
+   */
+  const codes = useStoryCodes(stories)
+  const filterActive = Boolean(filter.query) || (filter.sourceType ?? 'all') !== 'all'
 
-      <div className="flex flex-wrap items-center gap-3">
-        <input
-          value={filter.query ?? ''}
-          onChange={(e) => setFilter({ query: e.target.value })}
-          placeholder="搜索标题、正文、标签"
-          className="min-w-56 flex-1 border border-neutral-800 bg-neutral-900 px-3 py-2 text-sm text-neutral-100 outline-none focus:border-neutral-600"
-        />
-        <div className="flex flex-wrap gap-1">
+  return (
+    <div className="kc-index">
+      <RetroWindow title="档案馆 / ARCHIVE">
+        {/* 检索与筛选 */}
+        <div className="kc-toolbar" style={{ marginBottom: 8 }}>
+          <RetroInput
+            value={filter.query ?? ''}
+            onChange={(e) => setFilter({ query: e.target.value })}
+            placeholder="搜索标题、正文、标签"
+            aria-label="搜索档案"
+            style={{ flex: '1 1 180px' }}
+          />
           {SOURCE_OPTIONS.map((opt) => {
             const active = (filter.sourceType ?? 'all') === opt
             return (
-              <button
+              <RetroButton
                 key={opt}
-                type="button"
+                className={active ? 'kc-btn-active' : undefined}
                 onClick={() => setFilter({ sourceType: opt })}
-                className={
-                  active
-                    ? 'border border-neutral-500 bg-neutral-800 px-3 py-1.5 text-xs text-neutral-100'
-                    : 'border border-neutral-800 px-3 py-1.5 text-xs text-neutral-400 hover:border-neutral-600'
-                }
               >
                 {SOURCE_TAB_LABEL[opt]}
-              </button>
+              </RetroButton>
             )
           })}
+          <ImportPanel onImported={(id) => navigate(`/archive/${id}`)} />
         </div>
-        <ImportPanel onImported={(id) => navigate(`/archive/${id}`)} />
-      </div>
 
-      {error && (
-        <p className="border border-red-900/60 bg-red-950/20 px-4 py-3 text-xs text-red-300">
-          {error}
-        </p>
-      )}
+        {error && <p className="kc-panel">读取失败：{error}</p>}
 
-      {loading && stories.length === 0 && (
-        <p className="text-sm text-neutral-500">读取中…</p>
-      )}
+        {loading && stories.length === 0 && <p className="kc-empty">读取中…</p>}
 
-      {!loading && stories.length === 0 && !error && (
-        <div className="border border-neutral-800 px-6 py-12 text-center">
-          <p className="text-sm text-neutral-400">档案还是空的。</p>
-          <p className="mt-2 text-xs text-neutral-600">
-            点「导入怪谈」放一篇 .txt 或 .md 进来，刷新页面后它仍然在。
-          </p>
-        </div>
-      )}
+        {!loading && stories.length === 0 && !error && (
+          <div className="kc-panel">
+            <p className="kc-empty">档案还是空的。</p>
+            <p className="kc-stat-note">点「导入怪谈」放一篇 .txt 或 .md 进来，刷新页面后它仍然在。</p>
+          </div>
+        )}
 
-      <ul className="divide-y divide-neutral-800 border-y border-neutral-800">
-        {stories.map((s) => (
-          <li key={s.id} className="group">
-            <div className="flex flex-wrap items-start gap-x-4 gap-y-2 px-1 py-4">
-              <Link
-                to={`/archive/${s.id}`}
-                className="min-w-0 flex-1 text-base text-neutral-100 underline-offset-4 hover:underline"
-              >
-                {s.title}
-                {s.aiGenerated && (
-                  <span className="ml-2 border border-violet-800/70 px-1.5 py-0.5 align-middle text-[10px] tracking-wider text-violet-300">
-                    AI 生成
-                  </span>
-                )}
-              </Link>
-              <div className="flex flex-wrap items-center gap-2 text-[11px] text-neutral-500">
-                <span className="border border-neutral-800 px-1.5 py-0.5">
-                  {STORY_SOURCE_LABEL[s.sourceType]}
-                </span>
-                <span>{s.body.length} 字</span>
-                <span>{formatDate(s.createdAt)}</span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (confirm(`删除《${s.title}》？原文与相关元素、关系会一并删除。`)) {
-                      void removeStory(s.id)
-                    }
-                  }}
-                  className="text-neutral-600 opacity-0 transition group-hover:opacity-100 hover:text-red-400"
-                >
-                  删除
-                </button>
-              </div>
-              {s.summary && (
-                <p className="w-full text-xs leading-relaxed text-neutral-500">{s.summary}</p>
-              )}
-              {s.tags.length > 0 && (
-                <div className="flex w-full flex-wrap gap-1">
-                  {s.tags.map((t) => (
-                    <span key={t} className="text-[11px] text-neutral-600">
-                      #{t}
-                    </span>
-                  ))}
-                </div>
-              )}
+        {stories.length > 0 && (
+          <div className="kc-dir">
+            <div className="kc-dir-head" aria-hidden="true">
+              <span className="kc-dir-no">编号</span>
+              <span className="kc-dir-title">标题</span>
+              <span className="kc-dir-src">来源</span>
+              <span className="kc-dir-size">字数</span>
+              <span className="kc-dir-time">入库时间</span>
+              <span className="kc-dir-status">状态</span>
+              <span className="kc-dir-act">操作</span>
             </div>
-          </li>
-        ))}
-      </ul>
 
-      {stories.length > 0 && (
-        <p className="text-xs text-neutral-600">
-          共 {stories.length} 则（当前筛选条件下）。
-        </p>
-      )}
-    </section>
+            {stories.map((s) => {
+              const st = statusOf(s)
+              return (
+                <div key={s.id} className="kc-dir-row">
+                  <span className="kc-dir-no">{codes.get(s.id)}</span>
+                  <span className="kc-dir-title">
+                    <Link to={`/archive/${s.id}`} className="kc-dir-link">
+                      {s.title}
+                    </Link>
+                  </span>
+                  <span className="kc-dir-src">{STORY_SOURCE_LABEL[s.sourceType]}</span>
+                  <span className="kc-dir-size">{s.body.length} 字</span>
+                  <span className="kc-dir-time">{formatDate(s.createdAt)}</span>
+                  <span className="kc-dir-status">
+                    <span className={st.accent ? 'kc-tag kc-tag-accent' : 'kc-tag'}>{st.label}</span>
+                  </span>
+                  <span className="kc-dir-act">
+                    <RetroButton
+                      className="kc-btn-small"
+                      onClick={() => {
+                        if (confirm(`删除《${s.title}》？原文与相关元素、关系会一并删除。`)) {
+                          setPendingId(s.id)
+                          void removeStory(s.id).finally(() => setPendingId(null))
+                        }
+                      }}
+                      disabled={pendingId === s.id}
+                    >
+                      {pendingId === s.id ? '删除中…' : '删除'}
+                    </RetroButton>
+                  </span>
+
+                  {(s.summary || s.tags.length > 0) && (
+                    <span className="kc-dir-note">
+                      {s.summary}
+                      {s.tags.map((t) => ` #${t}`)}
+                    </span>
+                  )}
+                </div>
+              )
+            })}
+          </div>
+        )}
+
+        {stories.length > 0 && (
+          <p className="kc-stat-note" style={{ marginTop: 8 }}>
+            共 {stories.length} 则
+            {filterActive ? '（当前筛选条件下）' : ''}。编号与探索地图上的节点编号一致。
+          </p>
+        )}
+      </RetroWindow>
+
+      <ModeBanner />
+    </div>
   )
 }
