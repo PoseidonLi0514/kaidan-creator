@@ -490,6 +490,19 @@ body {
   margin-top: 2px;
 }
 
+/* 示例档案按钮：和导入按钮并排，载入结果那句话跟在下面一行 */
+.kc-sample {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  min-width: 0;
+}
+
+.kc-sample .kc-map-note {
+  margin: 0;
+}
+
 /* ---------- 工具条（检索 / 筛选 / 地图操作） ---------- */
 
 .kc-toolbar {

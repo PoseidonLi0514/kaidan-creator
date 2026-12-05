@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import ImportPanel from '../components/ImportPanel'
 import ModeBanner from '../components/ModeBanner'
+import SampleArchiveButton from '../components/SampleArchiveButton'
 import RetroButton from '../components/retro/RetroButton'
 import RetroInput from '../components/retro/RetroInput'
 import RetroWindow from '../components/retro/RetroWindow'
@@ -189,7 +190,16 @@ export default function HomePage() {
                 onImported={(id) => navigate(`/archive/${id}`)}
                 label="导入第一则怪谈"
               />
+              <SampleArchiveButton
+                onLoaded={() => {
+                  void loadStories()
+                  navigate('/archive')
+                }}
+              />
             </div>
+            <p className="kc-stat-note">
+              手边没有素材也可以先看示例：七则 2ch 怪谈，带人物、地点与关系，载入后能直接看地图和图谱。
+            </p>
           </div>
         )}
         {recent.length > 0 && (
