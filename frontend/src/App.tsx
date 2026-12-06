@@ -11,6 +11,7 @@ import MapPage from './pages/MapPage'
 import NotFoundPage from './pages/NotFoundPage'
 import SettingsPage from './pages/SettingsPage'
 import StoryDetailPage from './pages/StoryDetailPage'
+import WelcomePage from './pages/WelcomePage'
 import { useAppStore } from './store/useAppStore'
 import { repository, isDemoMode } from './data'
 
@@ -47,6 +48,40 @@ function App() {
     }
   }, [setBackendStatus])
 
+  const pages = (
+    <Routes>
+      <Route path="/" element={<WelcomePage />} />
+      <Route path="/home" element={<HomePage />} />
+      <Route path="/archive" element={<ArchivePage />} />
+      <Route path="/archive/:id" element={<StoryDetailPage />} />
+      <Route path="/create" element={<CreatePage />} />
+      <Route path="/map" element={<MapPage />} />
+      <Route
+        path="/graph"
+        element={
+          <Suspense fallback={<p className="kc-empty">图谱加载中…</p>}>
+            <GraphPage />
+          </Suspense>
+        }
+      />
+      <Route path="/data" element={<DataPage />} />
+      <Route path="/settings" element={<SettingsPage />} />
+      {PrototypePage && (
+        <Route
+          path="/prototype"
+          element={
+            <Suspense fallback={<p className="kc-empty">加载中…</p>}>
+              <PrototypePage />
+            </Suspense>
+          }
+        />
+      )}
+      <Route path="*" element={<NotFoundPage />} />
+    </Routes>
+  )
+
+  if (location.pathname === '/') return pages
+
   return (
     <div className="kc-shell">
       <SiteHeader
@@ -58,36 +93,7 @@ function App() {
       <div className="kc-shell-body">
         <SideNavigation open={navOpen} onClose={() => setNavOpenForPath(null)} />
 
-        <main className="kc-content">
-          <Routes>
-            <Route path="/" element={<HomePage />} />
-            <Route path="/archive" element={<ArchivePage />} />
-            <Route path="/archive/:id" element={<StoryDetailPage />} />
-            <Route path="/create" element={<CreatePage />} />
-            <Route path="/map" element={<MapPage />} />
-            <Route
-              path="/graph"
-              element={
-                <Suspense fallback={<p className="kc-empty">图谱加载中…</p>}>
-                  <GraphPage />
-                </Suspense>
-              }
-            />
-            <Route path="/data" element={<DataPage />} />
-            <Route path="/settings" element={<SettingsPage />} />
-            {PrototypePage && (
-              <Route
-                path="/prototype"
-                element={
-                  <Suspense fallback={<p className="kc-empty">加载中…</p>}>
-                    <PrototypePage />
-                  </Suspense>
-                }
-              />
-            )}
-            <Route path="*" element={<NotFoundPage />} />
-          </Routes>
-        </main>
+        <main className="kc-content">{pages}</main>
       </div>
 
       <StatusBar />
