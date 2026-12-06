@@ -143,14 +143,33 @@ class BackendApiTests(unittest.TestCase):
         self.assertEqual(q_code, 200)
         self.assertEqual([s["id"] for s in matched], [s1["id"]])
 
-        # 元素 + 关系 + 地图坐标
+        # 元素 + 批量查询 + 编辑（ai -> ai-edited）
         e_code, _, el = call(
             "POST",
             "/api/elements",
-            {"story_id": s1["id"], "kind": "place", "name": "无人站"},
+            {"story_id": s1["id"], "kind": "place", "name": "无人站", "origin": "ai"},
         )
         self.assertEqual(e_code, 201)
         self.assertEqual(el["normalized_name"], "无人站")
+        self.assertEqual(el["origin"], "ai")
+
+        all_els_code, _, all_els = call("GET", "/api/elements")
+        self.assertEqual(all_els_code, 200)
+        self.assertEqual([e["id"] for e in all_els], [el["id"]])
+
+        ep_code, _, el_patched = call(
+            "PATCH",
+            f"/api/elements/{el['id']}",
+            {"name": "旧无人站", "description": "午夜停靠"},
+        )
+        self.assertEqual(ep_code, 200)
+        self.assertEqual(el_patched["name"], "旧无人站")
+        self.assertEqual(el_patched["origin"], "ai-edited")
+
+        # 分页参数
+        p_code, _, paged = call("GET", "/api/stories?limit=1&offset=1")
+        self.assertEqual(p_code, 200)
+        self.assertEqual(len(paged), 1)
 
         r_self, _, _ = call(
             "POST",
@@ -159,12 +178,28 @@ class BackendApiTests(unittest.TestCase):
         )
         self.assertEqual(r_self, 400)
 
-        r_code, _, _ = call(
+        r_code, _, rel = call(
             "POST",
             "/api/relations",
-            {"from_story_id": s1["id"], "to_story_id": s2["id"], "type": "derived"},
+            {
+                "from_story_id": s1["id"],
+                "to_story_id": s2["id"],
+                "type": "derived",
+                "status": "ai-suggested",
+                "origin": "ai",
+            },
         )
         self.assertEqual(r_code, 201)
+        self.assertEqual(rel["status"], "ai-suggested")
+
+        rp_code, _, rel_patched = call(
+            "PATCH",
+            f"/api/relations/{rel['id']}",
+            {"status": "confirmed", "description": "人工核实衍生"},
+        )
+        self.assertEqual(rp_code, 200)
+        self.assertEqual(rel_patched["status"], "confirmed")
+        self.assertEqual(rel_patched["description"], "人工核实衍生")
 
         r_dup, _, _ = call(
             "POST",

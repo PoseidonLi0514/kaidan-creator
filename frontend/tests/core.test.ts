@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
+import { BACKUP_KIND, BACKUP_VERSION, validateBackup } from '../src/data/backupValidation.ts'
 import { contourField, marchingSquares } from '../src/lib/contour.ts'
 import { formatClock, formatDateTime } from '../src/lib/date.ts'
 import { computeDeterministicLayout, normalizeLayout, resolveOverlaps } from '../src/lib/graphLayout.ts'
@@ -100,4 +101,63 @@ test('date formatters handle valid dates and invalid strings gracefully', () => 
   assert.equal(formatClock(d), '2026-01-02 03:04:05')
   assert.equal(formatDateTime(d.toISOString()), '2026-01-02 03:04')
   assert.equal(formatDateTime('not-a-date'), 'not-a-date')
+})
+
+test('validateBackup accepts ai-edited origin and rejects dangling references', () => {
+  const valid = validateBackup({
+    kind: BACKUP_KIND,
+    version: BACKUP_VERSION,
+    exportedAt: '2026-12-06T00:00:00Z',
+    stories: [
+      {
+        id: 'story_1',
+        title: '测试',
+        body: '正文',
+        summary: '',
+        tags: [],
+        sourceType: 'manual',
+        sourceName: null,
+        aiGenerated: false,
+        aiModel: null,
+        createdAt: '2026-12-06T00:00:00Z',
+        updatedAt: '2026-12-06T00:00:00Z',
+      },
+    ],
+    elements: [
+      {
+        id: 'el_1',
+        storyId: 'story_1',
+        kind: 'rule',
+        name: '禁忌',
+        description: '',
+        origin: 'ai-edited',
+        createdAt: '2026-12-06T00:00:00Z',
+      },
+    ],
+    relations: [],
+    mapPositions: [{ storyId: 'story_1', x: 1, y: 2 }],
+  })
+  assert.equal(valid.ok, true)
+
+  const broken = validateBackup({
+    kind: BACKUP_KIND,
+    version: BACKUP_VERSION,
+    exportedAt: '2026-12-06T00:00:00Z',
+    stories: [],
+    elements: [
+      {
+        id: 'el_1',
+        storyId: 'missing_story',
+        kind: 'rule',
+        name: '禁忌',
+        description: '',
+        origin: 'user',
+        createdAt: '2026-12-06T00:00:00Z',
+      },
+    ],
+    relations: [],
+    mapPositions: [],
+  })
+  assert.equal(broken.ok, false)
+  assert.ok(broken.issues.some((i) => i.item === 'elements[0].storyId'))
 })

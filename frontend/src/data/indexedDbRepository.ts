@@ -247,10 +247,11 @@ class IndexedDbStoryRepository implements StoryRepository {
     )
   }
 
-  async listElements(storyId: string): Promise<StoryElement[]> {
-    const list = await tx<StoryElement[]>(STORE_ELEMENTS, 'readonly', (t) =>
-      t.objectStore(STORE_ELEMENTS).index('storyId').getAll(storyId),
-    )
+  async listElements(storyId?: string): Promise<StoryElement[]> {
+    const list = await tx<StoryElement[]>(STORE_ELEMENTS, 'readonly', (t) => {
+      const store = t.objectStore(STORE_ELEMENTS)
+      return storyId ? store.index('storyId').getAll(storyId) : store.getAll()
+    })
     return list.sort((a, b) => (a.createdAt < b.createdAt ? -1 : 1))
   }
 
@@ -268,6 +269,27 @@ class IndexedDbStoryRepository implements StoryRepository {
     }
     await tx(STORE_ELEMENTS, 'readwrite', (t) => t.objectStore(STORE_ELEMENTS).add(el))
     return el
+  }
+
+  async updateElement(
+    id: string,
+    patch: Partial<Pick<CreateElementInput, 'kind' | 'name' | 'description'>>,
+  ): Promise<StoryElement> {
+    const existing = await tx<StoryElement | undefined>(STORE_ELEMENTS, 'readonly', (t) =>
+      t.objectStore(STORE_ELEMENTS).get(id),
+    )
+    if (!existing) throw new DataError('元素不存在', 'not_found', 404)
+    const nextName = patch.name !== undefined ? patch.name.trim() : existing.name
+    if (!nextName) throw new DataError('元素名称不能为空', 'invalid_name')
+    const next: StoryElement = {
+      ...existing,
+      kind: patch.kind ?? existing.kind,
+      name: nextName,
+      description: patch.description !== undefined ? patch.description.trim() : existing.description,
+      origin: existing.origin === 'ai' ? 'ai-edited' : existing.origin,
+    }
+    await tx(STORE_ELEMENTS, 'readwrite', (t) => t.objectStore(STORE_ELEMENTS).put(next))
+    return next
   }
 
   async deleteElement(id: string): Promise<void> {
@@ -300,6 +322,24 @@ class IndexedDbStoryRepository implements StoryRepository {
     }
     await tx(STORE_RELATIONS, 'readwrite', (t) => t.objectStore(STORE_RELATIONS).add(rel))
     return rel
+  }
+
+  async updateRelation(
+    id: string,
+    patch: Partial<Pick<CreateRelationInput, 'type' | 'description' | 'status'>>,
+  ): Promise<StoryRelation> {
+    const existing = await tx<StoryRelation | undefined>(STORE_RELATIONS, 'readonly', (t) =>
+      t.objectStore(STORE_RELATIONS).get(id),
+    )
+    if (!existing) throw new DataError('关系不存在', 'not_found', 404)
+    const next: StoryRelation = {
+      ...existing,
+      type: patch.type ?? existing.type,
+      description: patch.description !== undefined ? patch.description.trim() : existing.description,
+      status: patch.status ?? existing.status,
+    }
+    await tx(STORE_RELATIONS, 'readwrite', (t) => t.objectStore(STORE_RELATIONS).put(next))
+    return next
   }
 
   async deleteRelation(id: string): Promise<void> {

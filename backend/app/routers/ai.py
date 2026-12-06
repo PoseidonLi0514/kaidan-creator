@@ -174,7 +174,6 @@ def analyze_story(
 
 def _build_generation_messages(req: GenerateRequest, db: Session) -> tuple[list[dict], list[str]]:
     """把四种方式拼成对话。返回 (messages, 用到的 story ids)。"""
-    rt = ai_settings.load()
     mode_hint = ai_prompts.GENERATE_MODES[req.mode]
     used_story_ids: list[str] = []
     blocks: list[str] = []
@@ -226,7 +225,6 @@ def _build_generation_messages(req: GenerateRequest, db: Session) -> tuple[list[
         {"role": "system", "content": ai_prompts.GENERATE_SYSTEM},
         {"role": "user", "content": user},
     ]
-    _ = rt
     return messages, used_story_ids
 
 

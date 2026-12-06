@@ -26,8 +26,8 @@ export type RelationType =
 /** 关系状态：AI 推测未确认 / 用户已确认 */
 export type RelationStatus = 'confirmed' | 'ai-suggested'
 
-/** 数据出处：用户手工录入 或 AI 产出。用于在界面上如实标注。 */
-export type Origin = 'user' | 'ai'
+/** 数据出处：用户手工录入、AI 产出或 AI 产出后经人工修改。用于在界面上如实标注。 */
+export type Origin = 'user' | 'ai' | 'ai-edited'
 
 export interface Story {
   id: string

@@ -5,7 +5,7 @@
 import type { DataMode } from './types'
 
 function readMode(): DataMode {
-  const raw = (import.meta.env.VITE_DATA_MODE ?? '').trim().toLowerCase()
+  const raw = (import.meta.env?.VITE_DATA_MODE ?? '').trim().toLowerCase()
   if (raw === 'backend' || raw === 'rest' || raw === 'api') return 'backend'
   return 'demo'
 }
@@ -23,7 +23,7 @@ export const DATA_MODE: DataMode = readMode()
  * 接口根地址。留空表示同源（开发期由 Vite proxy 转发 /api）。
  * 例：VITE_API_BASE=http://127.0.0.1:8000
  */
-export const API_BASE: string = normalizeBase(import.meta.env.VITE_API_BASE ?? '')
+export const API_BASE: string = normalizeBase(import.meta.env?.VITE_API_BASE ?? '')
 
 /** 拼出完整接口地址，统一在这里处理同源与跨源两种情况。 */
 export function apiUrl(path: string): string {

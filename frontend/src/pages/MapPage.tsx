@@ -147,16 +147,15 @@ async function ensurePositions(
   const kept = stored.filter((p) => validIds.has(p.storyId))
   const pruned = stored.length - kept.length
 
-  // 有怪谈被删掉了：清空后只写回仍然存在的坐标，删掉的坐标不留在库里
-  if (pruned > 0) {
-    await repository.clearMapPositions()
-    if (kept.length > 0) await repository.saveMapPositions(kept)
-  }
-
   const known = new Set(kept.map((p) => p.storyId))
   const missing = ids.filter((id) => !known.has(id))
 
   if (missing.length === 0) {
+    // 只有删掉旧怪谈时才需要单独写回 kept；若同时有新增点，留在末尾统一写一次即可
+    if (pruned > 0) {
+      await repository.clearMapPositions()
+      if (kept.length > 0) await repository.saveMapPositions(kept)
+    }
     return { positions: kept, created: 0, pruned }
   }
 
@@ -297,6 +296,7 @@ async function ensurePositions(
     created += 1
   }
 
+  if (pruned > 0) await repository.clearMapPositions()
   await repository.saveMapPositions(accepted)
   return { positions: accepted, created, pruned }
 }

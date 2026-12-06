@@ -22,13 +22,25 @@ from app.errors import (
     unhandled_error_handler,
     validation_error_handler,
 )
-from app.db import Base, engine
+from app.db import Base, SessionLocal, engine
+from app.models import GenerationRun, utcnow
 from app.routers import ai, health, map_positions, stories
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     """阶段 C：直接建表。阶段 D 引入迁移后再换成 Alembic。"""
     Base.metadata.create_all(bind=engine)
+    # 清理上次异常退出遗留的 running 生成记录
+    with SessionLocal() as db:
+        db.query(GenerationRun).filter(GenerationRun.status == "running").update(
+            {
+                GenerationRun.status: "stopped",
+                GenerationRun.error: "服务重启，生成已中断",
+                GenerationRun.finished_at: utcnow(),
+            },
+            synchronize_session=False,
+        )
+        db.commit()
     logging.getLogger("uvicorn.error").info(
         "kaidan backend ready | db=%s | cors=%s | ai_key=%s | api_auth=%s",
         settings.sqlite_file,

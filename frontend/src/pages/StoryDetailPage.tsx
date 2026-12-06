@@ -76,8 +76,10 @@ export default function StoryDetailPage() {
   const loadStory = useAppStore((s) => s.loadStory)
   const clearDetail = useAppStore((s) => s.clearDetail)
   const addElement = useAppStore((s) => s.addElement)
+  const updateElement = useAppStore((s) => s.updateElement)
   const removeElement = useAppStore((s) => s.removeElement)
   const addRelation = useAppStore((s) => s.addRelation)
+  const updateRelation = useAppStore((s) => s.updateRelation)
   const removeRelation = useAppStore((s) => s.removeRelation)
   const stories = useAppStore((s) => s.stories)
   const loadStories = useAppStore((s) => s.loadStories)
@@ -85,6 +87,10 @@ export default function StoryDetailPage() {
   const [elKind, setElKind] = useState<ElementKind>('person')
   const [elName, setElName] = useState('')
   const [elDesc, setElDesc] = useState('')
+  const [editingElId, setEditingElId] = useState<string | null>(null)
+  const [editElKind, setEditElKind] = useState<ElementKind>('person')
+  const [editElName, setEditElName] = useState('')
+  const [editElDesc, setEditElDesc] = useState('')
   const [relTarget, setRelTarget] = useState('')
   const [relType, setRelType] = useState<RelationType>('derived')
   const [relDesc, setRelDesc] = useState('')
@@ -135,6 +141,24 @@ export default function StoryDetailPage() {
       await addElement({ kind: elKind, name: elName, description: elDesc })
       setElName('')
       setElDesc('')
+    } catch (err) {
+      setFormError((err as Error).message)
+    }
+  }
+
+  async function submitElementEdit(elId: string) {
+    setFormError(null)
+    if (!editElName.trim()) {
+      setFormError('元素名称不能为空。')
+      return
+    }
+    try {
+      await updateElement(elId, {
+        kind: editElKind,
+        name: editElName,
+        description: editElDesc,
+      })
+      setEditingElId(null)
     } catch (err) {
       setFormError((err as Error).message)
     }
@@ -228,20 +252,80 @@ export default function StoryDetailPage() {
             <ul className="kc-dir">
               {elements.map((el) => (
                 <li key={el.id} className="kc-dir-row" style={{ paddingLeft: 0, paddingRight: 0 }}>
-                  <span className="kc-tag">{ELEMENT_KIND_LABEL[el.kind]}</span>
-                  <span className="kc-dir-title">{el.name}</span>
-                  <span className="kc-dir-status">
-                    {el.origin === 'ai' ? 'AI' : '手动'}
-                  </span>
-                  <span className="kc-dir-note">
-                    {el.description}
-                    <RetroButton
-                      className="kc-btn-small"
-                      onClick={() => void removeElement(el.id)}
-                    >
-                      移除
-                    </RetroButton>
-                  </span>
+                  {editingElId === el.id ? (
+                    <div className="kc-toolbar" style={{ width: '100%', alignItems: 'flex-end' }}>
+                      <select
+                        value={editElKind}
+                        onChange={(e) => setEditElKind(e.target.value as ElementKind)}
+                        className="kc-field"
+                        style={{ flex: '0 0 7rem' }}
+                        aria-label="编辑元素类型"
+                      >
+                        {ELEMENT_KINDS.map((k) => (
+                          <option key={k} value={k}>
+                            {ELEMENT_KIND_LABEL[k]}
+                          </option>
+                        ))}
+                      </select>
+                      <RetroInput
+                        value={editElName}
+                        onChange={(e) => setEditElName(e.target.value)}
+                        aria-label="编辑元素名称"
+                        style={{ flex: '1 1 8rem' }}
+                      />
+                      <RetroInput
+                        value={editElDesc}
+                        onChange={(e) => setEditElDesc(e.target.value)}
+                        placeholder="说明（可选）"
+                        aria-label="编辑元素说明"
+                        style={{ flex: '1 1 8rem' }}
+                      />
+                      <RetroButton
+                        className="kc-btn-small"
+                        onClick={() => void submitElementEdit(el.id)}
+                      >
+                        保存
+                      </RetroButton>
+                      <RetroButton
+                        className="kc-btn-small"
+                        onClick={() => setEditingElId(null)}
+                      >
+                        取消
+                      </RetroButton>
+                    </div>
+                  ) : (
+                    <>
+                      <span className="kc-tag">{ELEMENT_KIND_LABEL[el.kind]}</span>
+                      <span className="kc-dir-title">{el.name}</span>
+                      <span className="kc-dir-status">
+                        {el.origin === 'ai'
+                          ? 'AI'
+                          : el.origin === 'ai-edited'
+                            ? 'AI(已改)'
+                            : '手动'}
+                      </span>
+                      <span className="kc-dir-note">
+                        {el.description}
+                        <RetroButton
+                          className="kc-btn-small"
+                          onClick={() => {
+                            setEditingElId(el.id)
+                            setEditElKind(el.kind)
+                            setEditElName(el.name)
+                            setEditElDesc(el.description)
+                          }}
+                        >
+                          编辑
+                        </RetroButton>
+                        <RetroButton
+                          className="kc-btn-small"
+                          onClick={() => void removeElement(el.id)}
+                        >
+                          移除
+                        </RetroButton>
+                      </span>
+                    </>
+                  )}
                 </li>
               ))}
             </ul>
@@ -303,6 +387,14 @@ export default function StoryDetailPage() {
                     <span className="kc-dir-status">{RELATION_STATUS_LABEL[r.status]}</span>
                     <span className="kc-dir-note">
                       {r.description}
+                      {r.status === 'ai-suggested' && (
+                        <RetroButton
+                          className="kc-btn-small"
+                          onClick={() => void updateRelation(r.id, { status: 'confirmed' })}
+                        >
+                          确认
+                        </RetroButton>
+                      )}
                       <RetroButton
                         className="kc-btn-small"
                         onClick={() => void removeRelation(r.id)}

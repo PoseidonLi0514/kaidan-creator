@@ -15,8 +15,10 @@ from ..models import MapPosition, Story, StoryElement, StoryRelation
 from ..schemas import (
     ElementIn,
     ElementOut,
+    ElementPatch,
     RelationIn,
     RelationOut,
+    RelationPatch,
     StoryIn,
     StoryOut,
     StoryPatch,
@@ -40,6 +42,8 @@ def _get_story_or_404(db: Session, story_id: str) -> Story:
 def list_stories(
     query: str | None = Query(default=None, description="标题/正文/摘要/标签 模糊匹配"),
     source_type: str | None = Query(default=None),
+    limit: int | None = Query(default=None, ge=1, le=500),
+    offset: int = Query(default=0, ge=0),
     db: Session = Depends(get_db),
 ) -> list[StoryOut]:
     stmt = select(Story)
@@ -57,6 +61,10 @@ def list_stories(
             )
         )
     stmt = stmt.order_by(Story.created_at.desc())
+    if offset:
+        stmt = stmt.offset(offset)
+    if limit is not None:
+        stmt = stmt.limit(limit)
     return [StoryOut.from_orm_story(s) for s in db.scalars(stmt).all()]
 
 
@@ -118,6 +126,18 @@ def delete_story(story_id: str, db: Session = Depends(get_db)) -> Response:
 # ---------- 元素 ----------
 
 
+@router.get("/elements", response_model=list[ElementOut])
+def list_all_elements(
+    story_id: str | None = Query(default=None),
+    db: Session = Depends(get_db),
+) -> list[ElementOut]:
+    stmt = select(StoryElement)
+    if story_id:
+        stmt = stmt.where(StoryElement.story_id == story_id)
+    stmt = stmt.order_by(StoryElement.created_at.asc())
+    return [ElementOut.model_validate(e) for e in db.scalars(stmt).all()]
+
+
 @router.get("/stories/{story_id}/elements", response_model=list[ElementOut])
 def list_elements(story_id: str, db: Session = Depends(get_db)) -> list[ElementOut]:
     _get_story_or_404(db, story_id)
@@ -142,6 +162,25 @@ def create_element(payload: ElementIn, db: Session = Depends(get_db)) -> Element
         origin=payload.origin,
     )
     db.add(el)
+    db.commit()
+    db.refresh(el)
+    return ElementOut.model_validate(el)
+
+
+@router.patch("/elements/{element_id}", response_model=ElementOut)
+def update_element(
+    element_id: str, payload: ElementPatch, db: Session = Depends(get_db)
+) -> ElementOut:
+    el = db.get(StoryElement, element_id)
+    if el is None:
+        raise AppError("not_found", "元素不存在", status_code=404)
+    data = payload.model_dump(exclude_unset=True)
+    if "normalized_name" in data and data["normalized_name"] is not None:
+        data["normalized_name"] = data["normalized_name"].strip()
+    for k, v in data.items():
+        setattr(el, k, v)
+    if el.origin == "ai" and data:
+        el.origin = "ai-edited"
     db.commit()
     db.refresh(el)
     return ElementOut.model_validate(el)
@@ -201,6 +240,32 @@ def create_relation(payload: RelationIn, db: Session = Depends(get_db)) -> Relat
         origin=payload.origin,
     )
     db.add(rel)
+    db.commit()
+    db.refresh(rel)
+    return RelationOut.model_validate(rel)
+
+
+@router.patch("/relations/{relation_id}", response_model=RelationOut)
+def update_relation(
+    relation_id: str, payload: RelationPatch, db: Session = Depends(get_db)
+) -> RelationOut:
+    rel = db.get(StoryRelation, relation_id)
+    if rel is None:
+        raise AppError("not_found", "关系不存在", status_code=404)
+    data = payload.model_dump(exclude_unset=True)
+    if "type" in data and data["type"] is not None and data["type"] != rel.type:
+        exists = db.scalar(
+            select(StoryRelation).where(
+                StoryRelation.from_story_id == rel.from_story_id,
+                StoryRelation.to_story_id == rel.to_story_id,
+                StoryRelation.type == data["type"],
+                StoryRelation.id != relation_id,
+            )
+        )
+        if exists is not None:
+            raise AppError("duplicate_relation", "这条关系已经存在", status_code=409)
+    for k, v in data.items():
+        setattr(rel, k, v)
     db.commit()
     db.refresh(rel)
     return RelationOut.model_validate(rel)

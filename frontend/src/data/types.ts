@@ -90,13 +90,22 @@ export interface StoryRepository {
   updateStory(id: string, patch: Partial<CreateStoryInput>): Promise<Story>
   deleteStory(id: string): Promise<void>
 
-  listElements(storyId: string): Promise<StoryElement[]>
+  /** 不传 storyId 时返回全部元素 */
+  listElements(storyId?: string): Promise<StoryElement[]>
   createElement(input: CreateElementInput): Promise<StoryElement>
+  updateElement(
+    id: string,
+    patch: Partial<Pick<CreateElementInput, 'kind' | 'name' | 'description'>>,
+  ): Promise<StoryElement>
   deleteElement(id: string): Promise<void>
 
   /** 不传 storyId 时返回全部关系（图谱用） */
   listRelations(storyId?: string): Promise<StoryRelation[]>
   createRelation(input: CreateRelationInput): Promise<StoryRelation>
+  updateRelation(
+    id: string,
+    patch: Partial<Pick<CreateRelationInput, 'type' | 'description' | 'status'>>,
+  ): Promise<StoryRelation>
   deleteRelation(id: string): Promise<void>
 
   /**

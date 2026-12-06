@@ -18,6 +18,8 @@ interface ArchiveState {
 
   /* 档案馆列表 */
   stories: Story[]
+  /** 全量怪谈缓存，供编号（KC-0001）等跨页逻辑共用，避免重复全量请求 */
+  allStories: Story[] | null
   loading: boolean
   error: string | null
   /**
@@ -29,6 +31,7 @@ interface ArchiveState {
   filter: StoryFilter
   setFilter: (patch: Partial<StoryFilter>) => void
   loadStories: () => Promise<void>
+  ensureAllStories: () => Promise<void>
   importStory: (payload: {
     title: string
     body: string
@@ -57,12 +60,20 @@ interface ArchiveState {
     name: string
     description: string
   }) => Promise<void>
+  updateElement: (
+    id: string,
+    patch: Partial<Pick<StoryElement, 'kind' | 'name' | 'description'>>,
+  ) => Promise<void>
   removeElement: (id: string) => Promise<void>
   addRelation: (input: {
     toStoryId: string
     type: StoryRelation['type']
     description: string
   }) => Promise<void>
+  updateRelation: (
+    id: string,
+    patch: Partial<Pick<StoryRelation, 'type' | 'description' | 'status'>>,
+  ) => Promise<void>
   removeRelation: (id: string) => Promise<void>
 }
 
@@ -75,6 +86,11 @@ function errorText(err: unknown): string {
 
 /* 递增序号，防止快速筛选时慢响应覆盖较新的筛选结果 */
 let loadStoriesSeq = 0
+let allStoriesInflight: Promise<void> | null = null
+
+function isUnfiltered(f: StoryFilter): boolean {
+  return !f.query?.trim() && (!f.sourceType || f.sourceType === 'all')
+}
 
 export const useAppStore = create<ArchiveState>((set, get) => ({
   backendStatus: 'unknown',
@@ -83,6 +99,7 @@ export const useAppStore = create<ArchiveState>((set, get) => ({
     set({ backendStatus, backendVersion }),
 
   stories: [],
+  allStories: null,
   loading: false,
   error: null,
   errorNeedsToken: false,
@@ -95,15 +112,37 @@ export const useAppStore = create<ArchiveState>((set, get) => ({
 
   loadStories: async () => {
     const seq = ++loadStoriesSeq
+    const filter = get().filter
     set({ loading: true, error: null, errorNeedsToken: false })
     try {
-      const stories = await repository.listStories(get().filter)
+      const stories = await repository.listStories(filter)
       if (seq !== loadStoriesSeq) return
-      set({ stories, loading: false })
+      set((s) => ({
+        stories,
+        loading: false,
+        allStories: isUnfiltered(filter) ? stories : s.allStories,
+      }))
     } catch (err) {
       if (seq !== loadStoriesSeq) return
       set({ loading: false, error: errorText(err), errorNeedsToken: isUnauthorizedError(err) })
     }
+  },
+
+  ensureAllStories: async () => {
+    if (get().allStories !== null) return
+    if (allStoriesInflight) return allStoriesInflight
+    allStoriesInflight = repository
+      .listStories({})
+      .then((list) => {
+        set({ allStories: list })
+      })
+      .catch(() => {
+        // 兜底留给调用方用当前列表编号，不阻断页面
+      })
+      .finally(() => {
+        allStoriesInflight = null
+      })
+    return allStoriesInflight
   },
 
   importStory: async (payload) => {
@@ -115,13 +154,19 @@ export const useAppStore = create<ArchiveState>((set, get) => ({
       sourceType: payload.sourceType,
       sourceName: payload.sourceName,
     })
+    set((s) => ({
+      allStories: s.allStories ? [story, ...s.allStories] : null,
+    }))
     await get().loadStories()
     return story
   },
 
   removeStory: async (id) => {
     await repository.deleteStory(id)
-    set((s) => ({ stories: s.stories.filter((x) => x.id !== id) }))
+    set((s) => ({
+      stories: s.stories.filter((x) => x.id !== id),
+      allStories: s.allStories ? s.allStories.filter((x) => x.id !== id) : null,
+    }))
   },
 
   current: null,
@@ -217,6 +262,11 @@ export const useAppStore = create<ArchiveState>((set, get) => ({
     set((s) => ({ elements: [...s.elements, el] }))
   },
 
+  updateElement: async (id, patch) => {
+    const updated = await repository.updateElement(id, patch)
+    set((s) => ({ elements: s.elements.map((e) => (e.id === id ? updated : e)) }))
+  },
+
   removeElement: async (id) => {
     await repository.deleteElement(id)
     set((s) => ({ elements: s.elements.filter((e) => e.id !== id) }))
@@ -240,6 +290,11 @@ export const useAppStore = create<ArchiveState>((set, get) => ({
         ? [...s.relatedStories, other]
         : s.relatedStories,
     }))
+  },
+
+  updateRelation: async (id, patch) => {
+    const updated = await repository.updateRelation(id, patch)
+    set((s) => ({ relations: s.relations.map((r) => (r.id === id ? updated : r)) }))
   },
 
   removeRelation: async (id) => {

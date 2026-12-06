@@ -19,7 +19,7 @@ RelationType = Literal[
     "manual",
 ]
 RelationStatus = Literal["confirmed", "ai-suggested"]
-Origin = Literal["user", "ai"]
+Origin = Literal["user", "ai", "ai-edited"]
 
 
 class StoryIn(BaseModel):
@@ -97,6 +97,23 @@ class ElementIn(BaseModel):
     origin: Origin = "user"
 
 
+class ElementPatch(BaseModel):
+    kind: ElementKind | None = None
+    name: str | None = Field(default=None, min_length=1, max_length=300)
+    normalized_name: str | None = None
+    description: str | None = None
+
+    @field_validator("name")
+    @classmethod
+    def strip_name(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        cleaned = v.strip()
+        if not cleaned:
+            raise ValueError("元素名称不能为空")
+        return cleaned
+
+
 class ElementOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -137,6 +154,12 @@ class RelationIn(BaseModel):
     description: str = ""
     status: RelationStatus = "confirmed"
     origin: Origin = "user"
+
+
+class RelationPatch(BaseModel):
+    type: RelationType | None = None
+    description: str | None = None
+    status: RelationStatus | None = None
 
 
 class RelationOut(BaseModel):

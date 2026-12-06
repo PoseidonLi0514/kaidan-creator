@@ -260,10 +260,11 @@ class RestStoryRepository implements StoryRepository {
     await request<void>(`/api/stories/${encodeURIComponent(id)}`, { method: 'DELETE' })
   }
 
-  async listElements(storyId: string): Promise<StoryElement[]> {
-    const rows = await request<WireElement[]>(
-      `/api/stories/${encodeURIComponent(storyId)}/elements`,
-    )
+  async listElements(storyId?: string): Promise<StoryElement[]> {
+    const path = storyId
+      ? `/api/stories/${encodeURIComponent(storyId)}/elements`
+      : '/api/elements'
+    const rows = await request<WireElement[]>(path)
     return rows.map(toElement)
   }
 
@@ -278,6 +279,22 @@ class RestStoryRepository implements StoryRepository {
           description: input.description ?? '',
           origin: input.origin ?? 'user',
         }),
+      }),
+    )
+  }
+
+  async updateElement(
+    id: string,
+    patch: Partial<Pick<CreateElementInput, 'kind' | 'name' | 'description'>>,
+  ): Promise<StoryElement> {
+    const wire: Record<string, unknown> = {}
+    if (patch.kind !== undefined) wire.kind = patch.kind
+    if (patch.name !== undefined) wire.name = patch.name
+    if (patch.description !== undefined) wire.description = patch.description
+    return toElement(
+      await request<WireElement>(`/api/elements/${encodeURIComponent(id)}`, {
+        method: 'PATCH',
+        body: JSON.stringify(wire),
       }),
     )
   }
@@ -304,6 +321,22 @@ class RestStoryRepository implements StoryRepository {
           status: input.status ?? 'confirmed',
           origin: input.origin ?? 'user',
         }),
+      }),
+    )
+  }
+
+  async updateRelation(
+    id: string,
+    patch: Partial<Pick<CreateRelationInput, 'type' | 'description' | 'status'>>,
+  ): Promise<StoryRelation> {
+    const wire: Record<string, unknown> = {}
+    if (patch.type !== undefined) wire.type = patch.type
+    if (patch.description !== undefined) wire.description = patch.description
+    if (patch.status !== undefined) wire.status = patch.status
+    return toRelation(
+      await request<WireRelation>(`/api/relations/${encodeURIComponent(id)}`, {
+        method: 'PATCH',
+        body: JSON.stringify(wire),
       }),
     )
   }

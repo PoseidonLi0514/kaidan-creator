@@ -63,10 +63,10 @@ export default function CreatePage() {
   const loadStories = useAppStore((s) => s.loadStories)
   const backendStatus = useAppStore((s) => s.backendStatus)
 
-  /* 元素来自所有已载入怪谈的合集，按需拉取 */
-  const [elementsByStory, setElementsByStory] = useState<
-    Record<string, { id: string; kind: string; name: string; storyId: string }[]>
-  >({})
+  /* 所有可选元素（一次拉取全部，避免按怪谈逐篇 N+1 请求） */
+  const [rawElements, setRawElements] = useState<
+    { id: string; kind: string; name: string; storyId: string }[]
+  >([])
 
   const [mode, setMode] = useState<GenerateMode>('single')
   const [picked, setPicked] = useState<string[]>([])
@@ -105,32 +105,23 @@ export default function CreatePage() {
       .catch(() => setSettings(null))
   }, [])
 
-  /* 载入每篇怪谈的元素（懒加载，一次性） */
+  /* 载入全部元素（单次批量请求） */
   useEffect(() => {
     if (isDemoMode || stories.length === 0) return
     let alive = true
-    void (async () => {
-      const entries = await Promise.all(
-        stories.map(async (s) => {
-          try {
-            const els = await repository.listElements(s.id)
-            return [s.id, els.map((e) => ({ id: e.id, kind: e.kind, name: e.name, storyId: s.id }))] as const
-          } catch {
-            return [s.id, []] as const
-          }
-        }),
-      )
-      if (alive) setElementsByStory(Object.fromEntries(entries))
-    })()
+    repository
+      .listElements()
+      .then((els) => {
+        if (!alive) return
+        setRawElements(els.map((e) => ({ id: e.id, kind: e.kind, name: e.name, storyId: e.storyId })))
+      })
+      .catch(() => {
+        if (alive) setRawElements([])
+      })
     return () => {
       alive = false
     }
   }, [stories])
-
-  const allElements = useMemo(
-    () => Object.values(elementsByStory).flat(),
-    [elementsByStory],
-  )
 
   /**
    * 素材可能在别处被删掉（批量删、后端换了数据库）。
@@ -138,6 +129,10 @@ export default function CreatePage() {
    * 派生而不 setState，避免 effect 里改状态引发级联渲染。
    */
   const liveStoryIds = useMemo(() => new Set(stories.map((s) => s.id)), [stories])
+  const allElements = useMemo(
+    () => (stories.length === 0 ? [] : rawElements.filter((e) => liveStoryIds.has(e.storyId))),
+    [stories.length, rawElements, liveStoryIds],
+  )
   const liveElementIds = useMemo(() => new Set(allElements.map((e) => e.id)), [allElements])
   const selectedStoryIds = useMemo(
     () => picked.filter((id) => liveStoryIds.has(id)),
