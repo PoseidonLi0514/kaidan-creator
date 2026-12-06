@@ -113,6 +113,30 @@ export default function SettingsPage() {
   }
 
   async function save() {
+    const temp = Number(temperature)
+    const tokens = Number(maxTokens)
+    const timeout = Number(timeoutSeconds)
+    if (!baseUrl.trim()) {
+      setError('接口地址不能为空。')
+      return
+    }
+    if (!model.trim()) {
+      setError('模型名不能为空。')
+      return
+    }
+    if (!Number.isFinite(temp) || temp < 0 || temp > 2) {
+      setError('温度必须是 0 到 2 之间的数字。')
+      return
+    }
+    if (!Number.isInteger(tokens) || tokens < 256 || tokens > 8192) {
+      setError('max_tokens 必须是 256 到 8192 之间的整数。')
+      return
+    }
+    if (!Number.isInteger(timeout) || timeout < 5 || timeout > 600) {
+      setError('超时秒数必须是 5 到 600 之间的整数。')
+      return
+    }
+
     setSaving(true)
     setError(null)
     setNotice(null)
@@ -120,9 +144,9 @@ export default function SettingsPage() {
       const next = await updateAiSettings({
         baseUrl: baseUrl.trim(),
         model: model.trim(),
-        temperature: Number(temperature),
-        maxTokens: Number(maxTokens),
-        timeoutSeconds: Number(timeoutSeconds),
+        temperature: temp,
+        maxTokens: tokens,
+        timeoutSeconds: timeout,
       })
       apply(next)
       setNotice('已保存。设置立即生效，不需要重启后端。')
@@ -337,8 +361,8 @@ export default function SettingsPage() {
                 <RetroInput
                   type="number"
                   step="100"
-                  min="128"
-                  max="8000"
+                  min="256"
+                  max="8192"
                   value={maxTokens}
                   onChange={(e) => setMaxTokens(e.target.value)}
                   aria-label="max_tokens"
@@ -353,7 +377,7 @@ export default function SettingsPage() {
                   type="number"
                   step="5"
                   min="5"
-                  max="300"
+                  max="600"
                   value={timeoutSeconds}
                   onChange={(e) => setTimeoutSeconds(e.target.value)}
                   aria-label="超时秒数"

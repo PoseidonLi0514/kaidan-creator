@@ -52,6 +52,8 @@ interface WireStory {
   source_name: string | null
   ai_generated: boolean
   ai_model: string | null
+  parent_story_id?: string | null
+  generation_id?: string | null
   created_at: string
   updated_at: string
 }
@@ -89,6 +91,8 @@ const toStory = (w: WireStory): Story => ({
   sourceName: w.source_name,
   aiGenerated: w.ai_generated,
   aiModel: w.ai_model,
+  parentStoryId: w.parent_story_id ?? null,
+  generationId: w.generation_id ?? null,
   createdAt: w.created_at,
   updatedAt: w.updated_at,
 })
@@ -124,16 +128,28 @@ const storyToWire = (i: Partial<CreateStoryInput>) => {
   if (i.sourceName !== undefined) out.source_name = i.sourceName
   if (i.aiGenerated !== undefined) out.ai_generated = i.aiGenerated
   if (i.aiModel !== undefined) out.ai_model = i.aiModel
+  if (i.parentStoryId !== undefined) out.parent_story_id = i.parentStoryId
+  if (i.generationId !== undefined) out.generation_id = i.generationId
   return out
 }
 
 /* ---------- 请求封装 ---------- */
 
-async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+async function request<T>(
+  path: string,
+  init: RequestInit = {},
+  timeoutMs = 30_000,
+): Promise<T> {
+  const signal =
+    init.signal ??
+    (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
+      ? AbortSignal.timeout(timeoutMs)
+      : undefined)
   let res: Response
   try {
     res = await fetch(apiUrl(path), {
       ...init,
+      signal,
       // GET 默认会走浏览器 HTTP 缓存：后端改完数据后首次打开页面仍读到旧列表。
       // 放在 ...init 之后，保证调用方无法无意中把缓存策略改回去。
       cache: 'no-store',
@@ -145,8 +161,12 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
       },
     })
   } catch (err) {
+    const e = err as Error
+    if (e.name === 'TimeoutError' || e.name === 'AbortError') {
+      throw new DataError(`请求后端超时（${API_BASE || '同源'}）`, 'timeout')
+    }
     throw new DataError(
-      `连不上后端（${API_BASE || '同源'}）：${(err as Error).message}`,
+      `连不上后端（${API_BASE || '同源'}）：${e.message}`,
       'network_error',
     )
   }
@@ -191,7 +211,7 @@ class RestStoryRepository implements StoryRepository {
 
   async ping(): Promise<boolean> {
     try {
-      await request<unknown>('/api/health')
+      await request<unknown>('/api/health', {}, 8_000)
       return true
     } catch {
       return false

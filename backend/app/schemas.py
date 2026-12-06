@@ -32,6 +32,8 @@ class StoryIn(BaseModel):
     source_name: str | None = None
     ai_generated: bool = False
     ai_model: str | None = None
+    parent_story_id: str | None = None
+    generation_id: str | None = None
 
     @field_validator("title")
     @classmethod

@@ -17,6 +17,9 @@ if settings.database_url.startswith("sqlite"):
     def _enable_sqlite_foreign_keys(dbapi_conn, _record) -> None:
         cursor = dbapi_conn.cursor()
         cursor.execute("PRAGMA foreign_keys=ON")
+        cursor.execute("PRAGMA busy_timeout=5000")
+        if ":memory:" not in settings.database_url:
+            cursor.execute("PRAGMA journal_mode=WAL")
         cursor.close()
 
 

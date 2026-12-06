@@ -1,7 +1,7 @@
 import { useLocation } from 'react-router-dom'
 import { isDemoMode } from '../../data'
 import { useAppStore, type BackendStatus } from '../../store/useAppStore'
-import { NAV_ITEMS } from './SideNavigation'
+import { NAV_ITEMS } from './navItems'
 
 const STATUS_TEXT: Record<BackendStatus, string> = {
   unknown: '检测中',

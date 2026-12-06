@@ -202,6 +202,12 @@ export function validateBackup(raw: unknown): BackupValidation {
     if (!(o.aiModel === null || isStr(o.aiModel))) {
       issues.push({ item: `${at}.aiModel`, problem: 'aiModel 应为字符串或 null' })
     }
+    if (o.parentStoryId !== undefined && o.parentStoryId !== null && !isStr(o.parentStoryId)) {
+      issues.push({ item: `${at}.parentStoryId`, problem: 'parentStoryId 应为字符串或 null' })
+    }
+    if (o.generationId !== undefined && o.generationId !== null && !isStr(o.generationId)) {
+      issues.push({ item: `${at}.generationId`, problem: 'generationId 应为字符串或 null' })
+    }
     if (!isStr(o.createdAt) || Number.isNaN(Date.parse(o.createdAt))) {
       issues.push({ item: `${at}.createdAt`, problem: 'createdAt 不是合法时间' })
     }
@@ -331,11 +337,14 @@ export async function applyBackup(file: BackupFile, policy: ConflictPolicy): Pro
   const idMap = new Map<string, string>()
   /** 这次真正写入的怪谈（新建或重建），它们的地图坐标才需要恢复 */
   const freshIds = new Set<string>()
+  /** 按 skip 策略保留本机记录的原文件 story id：指向它们的元素一并跳过 */
+  const skippedStoryOldIds = new Set<string>()
 
   for (const s of file.stories) {
     const conflict = existingIds.has(s.id)
     if (conflict && policy === 'skip') {
       idMap.set(s.id, s.id)
+      skippedStoryOldIds.add(s.id)
       report.storiesSkipped += 1
       continue
     }
@@ -349,6 +358,8 @@ export async function applyBackup(file: BackupFile, policy: ConflictPolicy): Pro
       sourceName: s.sourceName,
       aiGenerated: s.aiGenerated,
       aiModel: s.aiModel,
+      parentStoryId: s.parentStoryId ? (idMap.get(s.parentStoryId) ?? s.parentStoryId) : null,
+      generationId: s.generationId ?? null,
     })
     idMap.set(s.id, created.id)
     freshIds.add(created.id)
@@ -367,9 +378,12 @@ export async function applyBackup(file: BackupFile, policy: ConflictPolicy): Pro
     for (const e of await repository.listElements(localId)) existingElements.add(e.id)
   }
   for (const e of file.elements) {
+    if (skippedStoryOldIds.has(e.storyId)) {
+      report.elementsSkipped += 1
+      continue
+    }
     const storyId = idMap.get(e.storyId)
     if (!storyId) {
-      // 校验已保证 storyId 在文件里；走到这里只可能是它指向的怪谈被跳过了
       report.elementsSkipped += 1
       continue
     }
@@ -390,8 +404,12 @@ export async function applyBackup(file: BackupFile, policy: ConflictPolicy): Pro
     else report.elementsCreated += 1
   }
 
-  /* 关系 */
-  const existingRelations = new Set((await repository.listRelations()).map((r) => r.id))
+  /* 关系：同时按 id 和唯一键 (from, to, type) 判重，防止后端 409 duplicate_relation */
+  const existingRelationList = await repository.listRelations()
+  const existingRelations = new Set(existingRelationList.map((r) => r.id))
+  const existingRelationKeys = new Map<string, string>(
+    existingRelationList.map((r) => [`${r.fromStoryId}|${r.toStoryId}|${r.type}`, r.id]),
+  )
   for (const r of file.relations) {
     const from = idMap.get(r.fromStoryId)
     const to = idMap.get(r.toStoryId)
@@ -404,13 +422,16 @@ export async function applyBackup(file: BackupFile, policy: ConflictPolicy): Pro
       report.notes.push(`跳过一条重映射后变成自关联的关系（${r.id}）。`)
       continue
     }
-    const conflict = existingRelations.has(r.id)
-    if (conflict && policy === 'skip') {
+    const relKey = `${from}|${to}|${r.type}`
+    const dupIdByKey = existingRelationKeys.get(relKey)
+    const conflictById = existingRelations.has(r.id)
+    if ((conflictById || dupIdByKey) && policy === 'skip') {
       report.relationsSkipped += 1
       continue
     }
-    if (conflict) await repository.deleteRelation(r.id)
-    await repository.createRelation({
+    if (conflictById) await repository.deleteRelation(r.id)
+    if (dupIdByKey && dupIdByKey !== r.id) await repository.deleteRelation(dupIdByKey)
+    const createdRel = await repository.createRelation({
       fromStoryId: from,
       toStoryId: to,
       type: r.type,
@@ -418,11 +439,13 @@ export async function applyBackup(file: BackupFile, policy: ConflictPolicy): Pro
       status: r.status,
       origin: r.origin,
     })
-    if (conflict) report.relationsOverwritten += 1
+    existingRelations.add(createdRel.id)
+    existingRelationKeys.set(relKey, createdRel.id)
+    if (conflictById || dupIdByKey) report.relationsOverwritten += 1
     else report.relationsCreated += 1
   }
 
-  /* 地图坐标：只恢复「这次真的导进来的怪谈」的坐标，不覆盖其他怪谈已有的坐标 */
+  /* 地图坐标：只恢复「这次真的导进来的怪谈」的坐标，并与已有坐标合并后写回（兼容后端 PUT 整体覆盖语义） */
   const positions = file.mapPositions
     .map((p) => {
       const mapped = idMap.get(p.storyId)
@@ -431,7 +454,10 @@ export async function applyBackup(file: BackupFile, policy: ConflictPolicy): Pro
     })
     .filter((p): p is MapPosition => p !== null)
   if (positions.length > 0) {
-    await repository.saveMapPositions(positions)
+    const existingPositions = await repository.listMapPositions()
+    const merged = new Map(existingPositions.map((p) => [p.storyId, p]))
+    for (const p of positions) merged.set(p.storyId, p)
+    await repository.saveMapPositions(Array.from(merged.values()))
     report.positionsRestored = positions.length
   }
 

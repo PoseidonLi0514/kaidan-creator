@@ -34,6 +34,8 @@ services:
       AI_SETTINGS_PATH: "/data/ai_settings.json"
       # 线上必须填前端真实地址，逗号分隔；留空则跨域请求全被拒。
       CORS_ORIGINS: "${CORS_ORIGINS:-}"
+      # 可选接口鉴权令牌；留空表示关闭鉴权
+      API_TOKEN: "${API_TOKEN:-}"
       # 密钥只在这里注入，不进镜像、不进仓库。留空 = AI 接口 503，服务照常跑。
       OPENAI_API_KEY: "${OPENAI_API_KEY:-}"
       OPENAI_BASE_URL: "${OPENAI_BASE_URL:-https://api.openai.com/v1}"

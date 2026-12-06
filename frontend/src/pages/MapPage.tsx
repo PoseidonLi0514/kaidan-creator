@@ -29,7 +29,7 @@ import TokenRequired from '../components/TokenRequired'
 import RetroButton from '../components/retro/RetroButton'
 import RetroWindow from '../components/retro/RetroWindow'
 import { isUnauthorizedError, repository, type MapPosition } from '../data'
-import { contourField } from '../lib/contour'
+import { contourField, type ContourFieldResult } from '../lib/contour'
 import { computeDeterministicLayout, hashUnit, normalizeLayout } from '../lib/graphLayout'
 import { storyCodes } from '../lib/storyCode'
 import type { Story, StoryRelation } from '../types/domain'
@@ -175,17 +175,24 @@ async function ensurePositions(
   )
 
   /*
-   * 来源索引：derived 关系里 fromStoryId 是来源，toStoryId 是衍生出来的那篇
-   * （后端保存生成结果时就是这么写的）。只看 derived —— 共同人物、手动关联
-   * 这些是"相关"，不是"从谁生出来"，拿它们算重心会把手工连起来的节点也往中间挤。
+   * 来源索引：后端保存生成结果时写的是 from_story_id = 新衍生怪谈, to_story_id = 原素材；
+   * 若一方已有坐标而另一方在待补位里，则以已落位那方作为来源（兼顾正向/反向手工录入），
+   * 均未落位时按后端约定以 toStoryId 为来源。只看 derived，避免把普通相关边当血缘。
    */
+  const keptIds = new Set(kept.map((p) => p.storyId))
   const sourcesById = new Map<string, string[]>()
   for (const r of relations) {
     if (r.type !== 'derived') continue
     if (!validIds.has(r.fromStoryId) || !validIds.has(r.toStoryId)) continue
-    const list = sourcesById.get(r.toStoryId)
-    if (!list) sourcesById.set(r.toStoryId, [r.fromStoryId])
-    else if (!list.includes(r.fromStoryId)) list.push(r.fromStoryId)
+    let derivedId = r.fromStoryId
+    let sourceId = r.toStoryId
+    if (keptIds.has(r.fromStoryId) && !keptIds.has(r.toStoryId)) {
+      derivedId = r.toStoryId
+      sourceId = r.fromStoryId
+    }
+    const list = sourcesById.get(derivedId)
+    if (!list) sourcesById.set(derivedId, [sourceId])
+    else if (!list.includes(sourceId)) list.push(sourceId)
   }
   // 排序让重心与遍历顺序无关
   for (const list of sourcesById.values()) list.sort()
@@ -369,6 +376,7 @@ function drawMap(
   stories: Story[],
   relations: StoryRelation[],
   positions: MapPosition[],
+  contour: ContourFieldResult,
   view: View,
   codes: Map<string, string>,
   selectedId: string | null,
@@ -398,7 +406,7 @@ function drawMap(
   }
 
   /*
-   * 3. 已探索：等值线内部按密度分级上色。
+   * 3. 已探索：等值线内部按密度分级上色（轮廓数据由外层 useMemo 按 positions 缓存）。
    *
    * 三档等值线从最外档开始叠画：外档浅、内档深，内档区域恒在外档
    * 区域之内（同一场上更高阈值的高值区必然是低值区的子集），
@@ -407,15 +415,6 @@ function drawMap(
    * evenodd 填充在"外环-洞"上数学正确，旧版因断链被 closePath
    * 直线封口切出的楔形缺口不再存在。
    */
-  const contour = contourField(
-    positions.map((p) => ({ x: p.x, y: p.y, radius: FIELD_RADIUS })),
-    {
-      radius: FIELD_RADIUS,
-      cellSize: FIELD_CELL,
-      thresholds: FIELD_THRESHOLDS,
-      smoothPasses: 2,
-    },
-  )
   const outerPaths = contour.levels[0]?.paths ?? []
 
   contour.levels.forEach((level, li) => {
@@ -740,15 +739,10 @@ export default function MapPage() {
    * 留在独立合成层上，画面看着一样，截图却不是逐字节相同
    * （"reduce 下的终态"与"动画播完的终态"必须能对上）。
    */
-  const [growing, setGrowing] = useState(false)
+  const [growing, setGrowing] = useState(true)
 
   /** 档案编号：与首页同一套（KC-0001 这类） */
   const codes = useMemo(() => storyCodes(stories), [stories])
-
-  /* 首次进入：播一次生长动画。reduce 模式下动画根本不播，这个 class 留着也无妨。 */
-  useEffect(() => {
-    setGrowing(true)
-  }, [])
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const roRef = useRef<ResizeObserver | null>(null)
@@ -832,6 +826,20 @@ export default function MapPage() {
     apply()
   }, [])
 
+  const contour = useMemo(
+    () =>
+      contourField(
+        positions.map((p) => ({ x: p.x, y: p.y, radius: FIELD_RADIUS })),
+        {
+          radius: FIELD_RADIUS,
+          cellSize: FIELD_CELL,
+          thresholds: FIELD_THRESHOLDS,
+          smoothPasses: 2,
+        },
+      ),
+    [positions],
+  )
+
   const bounds = useMemo(() => worldBounds(positions), [positions])
   const fit = useMemo(() => fitViewOf(bounds, size), [bounds, size])
 
@@ -847,8 +855,8 @@ export default function MapPage() {
     if (!canvas) return
     const ctx = canvas.getContext('2d')
     if (!ctx || size.w === 0 || size.h === 0) return
-    drawMap(ctx, size.w, size.h, stories, relations, positions, view, codes, selectedId)
-  }, [stories, relations, positions, view, size, codes, selectedId])
+    drawMap(ctx, size.w, size.h, stories, relations, positions, contour, view, codes, selectedId)
+  }, [stories, relations, positions, contour, view, size, codes, selectedId])
 
   const updateView = useCallback(
     (next: View) => {

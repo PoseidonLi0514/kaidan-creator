@@ -42,6 +42,8 @@ export interface Story {
   /** 是否为 AI 生成（阶段 E 才会产生 true 的记录） */
   aiGenerated: boolean
   aiModel: string | null
+  parentStoryId?: string | null
+  generationId?: string | null
   createdAt: string
   updatedAt: string
 }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import ImportPanel from '../components/ImportPanel'
 import ModeBanner from '../components/ModeBanner'
@@ -7,6 +7,7 @@ import TokenRequired from '../components/TokenRequired'
 import RetroButton from '../components/retro/RetroButton'
 import RetroInput from '../components/retro/RetroInput'
 import RetroWindow from '../components/retro/RetroWindow'
+import { formatDateTime } from '../lib/date'
 import { useStoryCodes } from '../lib/useStoryCodes'
 import { useAppStore } from '../store/useAppStore'
 import {
@@ -15,13 +16,6 @@ import {
   STORY_SOURCE_LABEL,
   type Story,
 } from '../types/domain'
-
-function formatDate(iso: string): string {
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return iso
-  const p = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`
-}
 
 /**
  * 档案状态。只用档案自带字段推，不额外查库：
@@ -47,10 +41,23 @@ export default function ArchivePage() {
   const removeStory = useAppStore((s) => s.removeStory)
 
   const [pendingId, setPendingId] = useState<string | null>(null)
+  const [queryInput, setQueryInput] = useState(() => filter.query ?? '')
+  const debounceRef = useRef<number | undefined>(undefined)
 
   useEffect(() => {
     void loadStories()
+    return () => {
+      if (debounceRef.current !== undefined) window.clearTimeout(debounceRef.current)
+    }
   }, [loadStories])
+
+  function handleQueryChange(next: string) {
+    setQueryInput(next)
+    if (debounceRef.current !== undefined) window.clearTimeout(debounceRef.current)
+    debounceRef.current = window.setTimeout(() => {
+      setFilter({ query: next })
+    }, 180)
+  }
 
   /*
    * 编号必须按全量算，不能用 store 里那一份：
@@ -66,8 +73,8 @@ export default function ArchivePage() {
         {/* 检索与筛选 */}
         <div className="kc-toolbar" style={{ marginBottom: 8 }}>
           <RetroInput
-            value={filter.query ?? ''}
-            onChange={(e) => setFilter({ query: e.target.value })}
+            value={queryInput}
+            onChange={(e) => handleQueryChange(e.target.value)}
             placeholder="搜索标题、正文、标签"
             aria-label="搜索档案"
             style={{ flex: '1 1 180px' }}
@@ -147,7 +154,7 @@ export default function ArchivePage() {
                   </span>
                   <span className="kc-dir-src">{STORY_SOURCE_LABEL[s.sourceType]}</span>
                   <span className="kc-dir-size">{s.body.length} 字</span>
-                  <span className="kc-dir-time">{formatDate(s.createdAt)}</span>
+                  <span className="kc-dir-time">{formatDateTime(s.createdAt)}</span>
                   <span className="kc-dir-status">
                     <span className={st.accent ? 'kc-tag kc-tag-accent' : 'kc-tag'}>{st.label}</span>
                   </span>

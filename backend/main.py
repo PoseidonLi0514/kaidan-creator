@@ -6,6 +6,7 @@
 
 import logging
 import os
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
@@ -24,11 +25,27 @@ from app.errors import (
 from app.db import Base, engine
 from app.routers import ai, health, map_positions, stories
 
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    """阶段 C：直接建表。阶段 D 引入迁移后再换成 Alembic。"""
+    Base.metadata.create_all(bind=engine)
+    logging.getLogger("uvicorn.error").info(
+        "kaidan backend ready | db=%s | cors=%s | ai_key=%s | api_auth=%s",
+        settings.sqlite_file,
+        ",".join(settings.cors_origin_list) or "(none)",
+        "configured" if settings.openai_api_key.strip() else "not-configured",
+        # 只报开关状态，绝不报 token 本身
+        "enabled" if settings.api_token.strip() else "disabled",
+    )
+    yield
+
+
 app = FastAPI(
     title=settings.app_name,
     version=settings.app_version,
     docs_url="/api/docs",
     openapi_url="/api/openapi.json",
+    lifespan=lifespan,
 )
 
 # 鉴权先加、CORS 后加：Starlette 的 add_middleware 是插到列表最前面，后加的在更外层。
@@ -49,19 +66,6 @@ app.add_exception_handler(AppError, app_error_handler)
 app.add_exception_handler(StarletteHTTPException, http_error_handler)
 app.add_exception_handler(RequestValidationError, validation_error_handler)
 app.add_exception_handler(Exception, unhandled_error_handler)
-
-@app.on_event("startup")
-def _ensure_tables() -> None:
-    """阶段 C：直接建表。阶段 D 引入迁移后再换成 Alembic。"""
-    Base.metadata.create_all(bind=engine)
-    logging.getLogger("uvicorn.error").info(
-        "kaidan backend ready | db=%s | cors=%s | ai_key=%s | api_auth=%s",
-        settings.sqlite_file,
-        ",".join(settings.cors_origin_list) or "(none)",
-        "configured" if settings.openai_api_key.strip() else "not-configured",
-        # 只报开关状态，绝不报 token 本身
-        "enabled" if settings.api_token.strip() else "disabled",
-    )
 
 
 app.include_router(health.router, prefix="/api")

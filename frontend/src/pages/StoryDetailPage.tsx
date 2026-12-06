@@ -7,6 +7,7 @@ import RetroButton from '../components/retro/RetroButton'
 import RetroInput from '../components/retro/RetroInput'
 import RetroWindow from '../components/retro/RetroWindow'
 import { isDemoMode } from '../data'
+import { formatDateTime } from '../lib/date'
 import { useStoryCodes } from '../lib/useStoryCodes'
 import { useAppStore } from '../store/useAppStore'
 import {
@@ -19,13 +20,6 @@ import {
   type ElementKind,
   type RelationType,
 } from '../types/domain'
-
-function formatDate(iso: string): string {
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return iso
-  const p = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`
-}
 
 /**
  * 可折叠分区。
@@ -187,7 +181,7 @@ export default function StoryDetailPage() {
             </span>
             <span className="kc-dir-src">{STORY_SOURCE_LABEL[current.sourceType]}</span>
             <span className="kc-dir-size">{current.body.length} 字</span>
-            <span className="kc-dir-time">{formatDate(current.createdAt)}</span>
+            <span className="kc-dir-time">{formatDateTime(current.createdAt)}</span>
             <span className="kc-dir-status">{current.sourceName ?? '—'}</span>
           </div>
         </div>

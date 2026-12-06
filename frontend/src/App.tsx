@@ -9,7 +9,6 @@ import DataPage from './pages/DataPage'
 import HomePage from './pages/HomePage'
 import MapPage from './pages/MapPage'
 import NotFoundPage from './pages/NotFoundPage'
-import PrototypePage from './pages/PrototypePage'
 import SettingsPage from './pages/SettingsPage'
 import StoryDetailPage from './pages/StoryDetailPage'
 import { useAppStore } from './store/useAppStore'
@@ -17,16 +16,16 @@ import { repository, isDemoMode } from './data'
 
 // 关系图谱带着 @xyflow/react，体积不小，单独拆成一个包按需加载
 const GraphPage = lazy(() => import('./pages/GraphPage'))
+// 原型验证页仅在本地开发态挂载，避免打进生产路由
+const PrototypePage = import.meta.env.DEV ? lazy(() => import('./pages/PrototypePage')) : null
 
 function App() {
   const setBackendStatus = useAppStore((s) => s.setBackendStatus)
   const location = useLocation()
 
-  /* 窄屏下目录是抽屉：换页自动收回，别让抽屉盖住新页面 */
-  const [navOpen, setNavOpen] = useState(false)
-  useEffect(() => {
-    setNavOpen(false)
-  }, [location.pathname])
+  /* 窄屏下目录是抽屉：记录展开时的路径，换页自动失效并收起 */
+  const [navOpenForPath, setNavOpenForPath] = useState<string | null>(null)
+  const navOpen = navOpenForPath === location.pathname
 
   useEffect(() => {
     // 探活失败不算错误：演示模式与 GitHub Pages 上没有后端，属预期状态。
@@ -34,20 +33,30 @@ function App() {
       setBackendStatus('disconnected')
       return
     }
-    const controller = new AbortController()
+    let alive = true
     repository
       .ping()
-      .then((ok) => setBackendStatus(ok ? 'connected' : 'disconnected'))
-      .catch(() => setBackendStatus('disconnected'))
-    return () => controller.abort()
+      .then((ok) => {
+        if (alive) setBackendStatus(ok ? 'connected' : 'disconnected')
+      })
+      .catch(() => {
+        if (alive) setBackendStatus('disconnected')
+      })
+    return () => {
+      alive = false
+    }
   }, [setBackendStatus])
 
   return (
     <div className="kc-shell">
-      <SiteHeader onToggleNav={() => setNavOpen((prev) => !prev)} />
+      <SiteHeader
+        onToggleNav={() =>
+          setNavOpenForPath((prev) => (prev === location.pathname ? null : location.pathname))
+        }
+      />
 
       <div className="kc-shell-body">
-        <SideNavigation open={navOpen} onClose={() => setNavOpen(false)} />
+        <SideNavigation open={navOpen} onClose={() => setNavOpenForPath(null)} />
 
         <main className="kc-content">
           <Routes>
@@ -66,7 +75,16 @@ function App() {
             />
             <Route path="/data" element={<DataPage />} />
             <Route path="/settings" element={<SettingsPage />} />
-            <Route path="/prototype" element={<PrototypePage />} />
+            {PrototypePage && (
+              <Route
+                path="/prototype"
+                element={
+                  <Suspense fallback={<p className="kc-empty">加载中…</p>}>
+                    <PrototypePage />
+                  </Suspense>
+                }
+              />
+            )}
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </main>

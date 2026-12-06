@@ -46,9 +46,15 @@ def list_stories(
     if source_type:
         stmt = stmt.where(Story.source_type == source_type)
     if query and query.strip():
-        like = f"%{query.strip()}%"
+        raw = query.strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        like = f"%{raw}%"
         stmt = stmt.where(
-            or_(Story.title.ilike(like), Story.body.ilike(like), Story.summary.ilike(like), Story.tags.ilike(like))
+            or_(
+                Story.title.ilike(like, escape="\\"),
+                Story.body.ilike(like, escape="\\"),
+                Story.summary.ilike(like, escape="\\"),
+                Story.tags.ilike(like, escape="\\"),
+            )
         )
     stmt = stmt.order_by(Story.created_at.desc())
     return [StoryOut.from_orm_story(s) for s in db.scalars(stmt).all()]
@@ -66,6 +72,8 @@ def create_story(payload: StoryIn, db: Session = Depends(get_db)) -> StoryOut:
         source_name=payload.source_name,
         ai_generated=payload.ai_generated,
         ai_model=payload.ai_model,
+        parent_story_id=payload.parent_story_id,
+        generation_id=payload.generation_id,
     )
     db.add(story)
     db.commit()

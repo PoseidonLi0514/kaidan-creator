@@ -159,6 +159,16 @@ class AiSettingsPatch(BaseModel):
     max_tokens: int | None = Field(default=None, ge=256, le=8192)
     timeout_seconds: int | None = Field(default=None, ge=5, le=600)
 
+    @field_validator("base_url")
+    @classmethod
+    def validate_base_url(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        cleaned = v.strip()
+        if not (cleaned.startswith("http://") or cleaned.startswith("https://")):
+            raise ValueError("接口地址必须以 http:// 或 https:// 开头")
+        return cleaned
+
 
 class TestConnectionResult(BaseModel):
     ok: bool

@@ -193,6 +193,8 @@ class IndexedDbStoryRepository implements StoryRepository {
       sourceName: input.sourceName ?? null,
       aiGenerated: input.aiGenerated ?? false,
       aiModel: input.aiModel ?? null,
+      parentStoryId: input.parentStoryId ?? null,
+      generationId: input.generationId ?? null,
       createdAt: ts,
       updatedAt: ts,
     }
@@ -222,10 +224,12 @@ class IndexedDbStoryRepository implements StoryRepository {
 
   async deleteStory(id: string): Promise<void> {
     await tx(
-      [STORE_STORIES, STORE_ELEMENTS, STORE_RELATIONS],
+      [STORE_STORIES, STORE_ELEMENTS, STORE_RELATIONS, STORE_MAP],
       'readwrite',
       (t) => {
         t.objectStore(STORE_STORIES).delete(id)
+        // 删除怪谈时同步清理其地图坐标，避免残留孤儿记录
+        t.objectStore(STORE_MAP).delete(id)
         const els = t.objectStore(STORE_ELEMENTS)
         const req = els.index('storyId').getAllKeys(id)
         req.onsuccess = () => {

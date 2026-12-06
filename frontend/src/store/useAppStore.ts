@@ -73,6 +73,9 @@ function errorText(err: unknown): string {
   return String(err)
 }
 
+/* 递增序号，防止快速筛选时慢响应覆盖较新的筛选结果 */
+let loadStoriesSeq = 0
+
 export const useAppStore = create<ArchiveState>((set, get) => ({
   backendStatus: 'unknown',
   backendVersion: null,
@@ -91,11 +94,14 @@ export const useAppStore = create<ArchiveState>((set, get) => ({
   },
 
   loadStories: async () => {
+    const seq = ++loadStoriesSeq
     set({ loading: true, error: null, errorNeedsToken: false })
     try {
       const stories = await repository.listStories(get().filter)
+      if (seq !== loadStoriesSeq) return
       set({ stories, loading: false })
     } catch (err) {
+      if (seq !== loadStoriesSeq) return
       set({ loading: false, error: errorText(err), errorNeedsToken: isUnauthorizedError(err) })
     }
   },

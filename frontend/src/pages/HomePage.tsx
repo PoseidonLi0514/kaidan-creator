@@ -7,26 +7,13 @@ import RetroButton from '../components/retro/RetroButton'
 import RetroInput from '../components/retro/RetroInput'
 import RetroWindow from '../components/retro/RetroWindow'
 import { repository } from '../data'
+import { formatClock, formatDateTime } from '../lib/date'
 import { storyCodes } from '../lib/storyCode'
 import { useAppStore } from '../store/useAppStore'
 import type { Story } from '../types/domain'
 import { STORY_SOURCE_LABEL } from '../types/domain'
 
 const RECENT_LIMIT = 5
-
-function pad(n: number): string {
-  return String(n).padStart(2, '0')
-}
-
-function formatDateTime(iso: string): string {
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return iso
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`
-}
-
-function formatClock(d: Date): string {
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`
-}
 
 /**
  * 首页：档案索引页。

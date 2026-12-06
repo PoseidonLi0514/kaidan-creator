@@ -6,6 +6,7 @@
 
 import json
 import os
+import tempfile
 from pathlib import Path
 from threading import RLock
 
@@ -47,9 +48,20 @@ def save(patch: dict) -> AiRuntimeSettings:
         current = load().model_dump()
         current.update({k: v for k, v in patch.items() if v is not None})
         updated = AiRuntimeSettings(**current)
-        STORE_PATH.write_text(
-            json.dumps(updated.model_dump(), ensure_ascii=False, indent=2), encoding="utf-8"
+        STORE_PATH.parent.mkdir(parents=True, exist_ok=True)
+        payload = json.dumps(updated.model_dump(), ensure_ascii=False, indent=2)
+        # 原子写入：先写同目录临时文件再 os.replace，防止并发或中途中断破坏配置
+        fd, tmp_path = tempfile.mkstemp(
+            dir=STORE_PATH.parent, prefix=f".{STORE_PATH.name}.", suffix=".tmp"
         )
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as fh:
+                fh.write(payload)
+            os.replace(tmp_path, STORE_PATH)
+        except Exception:
+            if os.path.exists(tmp_path):
+                os.unlink(tmp_path)
+            raise
         return updated
 
 

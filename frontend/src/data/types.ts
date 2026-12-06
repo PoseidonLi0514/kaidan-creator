@@ -43,6 +43,8 @@ export interface CreateStoryInput {
   sourceName?: string | null
   aiGenerated?: boolean
   aiModel?: string | null
+  parentStoryId?: string | null
+  generationId?: string | null
 }
 
 export interface StoryFilter {
