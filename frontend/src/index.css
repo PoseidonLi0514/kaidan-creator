@@ -1,7 +1,7 @@
 @import 'tailwindcss';
 
 :root {
-  color-scheme: dark;
+  color-scheme: light;
   font-family: system-ui, 'Segoe UI', 'Noto Sans SC', Roboto, sans-serif;
 }
 
@@ -26,38 +26,37 @@ html {
 
 body {
   margin: 0;
-  background-color: #0a0a0a;
-  color: #e5e5e5;
+  background-color: #c0c0c0;
+  color: #000000;
   -webkit-font-smoothing: antialiased;
 }
 
 /* ---------- 关系图谱：让 React Flow 融进黑白界面 ---------- */
 
 .kc-graph-shell {
-  /* xyflow 自带浅色主题变量，这里整片改成深色 */
-  --xy-background-color: #111311;
-  --xy-background-color-default: #111311;
-  --xy-edge-stroke: #55584f;
-  --xy-edge-stroke-default: #55584f;
-  --xy-edge-stroke-selected: #d4d1c4;
-  --xy-node-background-color: #292c27;
-  --xy-node-border: 1px solid #55584f;
-  --xy-node-color: #d4d1c4;
-  --xy-handle-background-color: #85867d;
-  --xy-selection-background-color: rgba(212, 209, 196, 0.06);
-  --xy-controls-button-background-color: #292c27;
-  --xy-controls-button-background-color-hover: #20241f;
-  --xy-controls-button-color: #d4d1c4;
-  --xy-controls-button-border-color: #55584f;
-  --xy-minimap-background-color: #20241f;
+  --xy-background-color: #c0c0c0;
+  --xy-background-color-default: #c0c0c0;
+  --xy-edge-stroke: #808080;
+  --xy-edge-stroke-default: #808080;
+  --xy-edge-stroke-selected: #000080;
+  --xy-node-background-color: #c0c0c0;
+  --xy-node-border: 1px solid #808080;
+  --xy-node-color: #000000;
+  --xy-handle-background-color: #808080;
+  --xy-selection-background-color: rgba(0, 0, 128, 0.12);
+  --xy-controls-button-background-color: #c0c0c0;
+  --xy-controls-button-background-color-hover: #ffffff;
+  --xy-controls-button-color: #000000;
+  --xy-controls-button-border-color: #808080;
+  --xy-minimap-background-color: #ffffff;
 }
 
 .kc-graph-shell .react-flow__node {
-  background-color: #141414;
-  border: 1px solid #3f3f3f;
+  background-color: #c0c0c0;
+  border: 1px solid #808080;
   border-radius: 2px;
   padding: 0;
-  color: #e5e5e5;
+  color: #000000;
   width: 176px;
   font-size: 12px;
   line-height: 1.35;
@@ -66,14 +65,14 @@ body {
 
 .kc-graph-shell .react-flow__node-default,
 .kc-graph-shell .react-flow__node-story {
-  background-color: #141414;
-  border: 1px solid #3f3f3f;
+  background-color: #c0c0c0;
+  border: 1px solid #808080;
 }
 
 .kc-graph-shell .react-flow__node.selected,
 .kc-graph-shell .react-flow__node:focus-visible {
-  border-color: #e5e5e5;
-  box-shadow: 0 0 0 1px #e5e5e5;
+  border-color: #000080;
+  box-shadow: 0 0 0 1px #000080;
   outline: none;
 }
 
@@ -91,19 +90,19 @@ body {
 
 .kc-graph-shell .react-flow__controls {
   box-shadow: none;
-  border: 1px solid #333333;
+  border: 1px solid #808080;
 }
 
 .kc-graph-shell .react-flow__controls-button {
-  border-bottom: 1px solid #333333;
+  border-bottom: 1px solid #808080;
 }
 
 .kc-graph-shell .react-flow__controls-button svg {
-  fill: #d4d4d4;
+  fill: #000000;
 }
 
 .kc-graph-shell .react-flow__minimap {
-  border: 1px solid #333333;
+  border: 1px solid #808080;
 }
 
 .kc-graph-shell .react-flow__attribution {

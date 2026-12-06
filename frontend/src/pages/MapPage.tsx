@@ -48,7 +48,7 @@ const FIELD_CELL = 11
  */
 const FIELD_THRESHOLDS = [0.33, 0.55, 0.78]
 /* 每档填充色：全是黑系，最浅一档也远深于纸白，不会被读成"未探索" */
-const BAND_FILLS = ['#474747', '#242424', '#0a0a0a']
+const BAND_FILLS = ['#d0d0d0', '#808080', '#000080']
 const NODE_RADIUS = 7
 const MIN_NODE_DIST = 96
 
@@ -69,12 +69,12 @@ const LABEL_FONT = "11px ui-monospace, Consolas, 'Microsoft YaHei', monospace"
 const NARROW_WIDTH = 640
 const NARROW_LABEL_FALLBACK = 3
 
-const PAPER = '#e9e7e1'
-const INK = '#0a0a0a'
-const PAPER_TEXT = '#3f3f46'
-const INK_TEXT = '#e5e5e5'
+const PAPER = '#ffffff'
+const INK = '#000080'
+const PAPER_TEXT = '#000000'
+const INK_TEXT = '#ffffff'
 /** 选中节点的圈：暗红，只在选中时出现，不影响默认画面 */
-const SELECT_RING = '#813b36'
+const SELECT_RING = '#000080'
 
 /** 节点半径：关系越多点越大。绘制与命中测试共用，保证点得到的就是画出来的那个 */
 function nodeRadius(degree: number): number {
@@ -1141,21 +1141,21 @@ export default function MapPage() {
             <div className="kc-panel">
               <p className="kc-panel-h">图例 / LEGEND</p>
               <div className="kc-legend-row">
-                <span className="kc-legend-swatch" style={{ backgroundColor: '#0a0a0a' }} />
-                纯黑 = 已探索（核心，反复走过）
+                <span className="kc-legend-swatch" style={{ backgroundColor: '#000080' }} />
+                深蓝 = 已探索（核心，反复走过）
               </div>
               <div className="kc-legend-row">
-                <span className="kc-legend-swatch" style={{ backgroundColor: '#242424' }} />
-                深黑 = 已探索（常去）
+                <span className="kc-legend-swatch" style={{ backgroundColor: '#808080' }} />
+                深灰 = 已探索（常去）
               </div>
               <div className="kc-legend-row">
-                <span className="kc-legend-swatch" style={{ backgroundColor: '#474747' }} />
-                灰黑 = 已探索（偶尔经过）
+                <span className="kc-legend-swatch" style={{ backgroundColor: '#d0d0d0' }} />
+                浅灰 = 已探索（偶尔经过）
               </div>
               <div className="kc-legend-row">
                 <span
                   className="kc-legend-swatch kc-legend-paper"
-                  style={{ backgroundColor: '#e9e7e1' }}
+                  style={{ backgroundColor: '#ffffff' }}
                 />
                 白色 = 未探索
               </div>

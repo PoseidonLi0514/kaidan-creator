@@ -11,17 +11,18 @@
 
 :root {
   /* ---------- 第二节：色彩 token ---------- */
-  --bg-main: #111311;
-  --bg-panel: #20241f;
-  --bg-window: #292c27;
-  --text-main: #d4d1c4;
-  --text-muted: #92948b;
-  --line: #55584f;
-  --line-light: #85867d;
-  --unknown: #e8e5d9;
-  --explored: #090a09;
-  --accent-red: #813b36;
-  --accent-green: #80917b;
+  --bg-main: #c0c0c0;
+  --bg-panel: #c0c0c0;
+  --bg-window: #c0c0c0;
+  --text-main: #000000;
+  --text-muted: #404040;
+  --line: #808080;
+  --line-light: #ffffff;
+  --unknown: #ffffff;
+  --explored: #000080;
+  --accent-red: #800000;
+  --accent-green: #000080;
+  --accent-blue: #000080;
 
   /* ---------- 字体 ---------- */
   /*
@@ -39,16 +40,16 @@
   --r95-color-materialTextInvert: var(--text-main);
   --r95-color-canvas: var(--bg-main);
   --r95-color-canvasText: var(--text-main);
-  --r95-color-headerBackground: var(--bg-panel);
-  --r95-color-headerNotActiveBackground: var(--bg-main);
-  --r95-color-headerNotActiveText: var(--text-muted);
-  --r95-color-headerText: var(--text-main);
-  --r95-color-borderDarkest: var(--explored);
+  --r95-color-headerBackground: var(--accent-blue);
+  --r95-color-headerNotActiveBackground: #808080;
+  --r95-color-headerNotActiveText: #ffffff;
+  --r95-color-headerText: #ffffff;
+  --r95-color-borderDarkest: #000000;
   --r95-color-borderDark: var(--line);
   --r95-color-borderLight: var(--line);
   --r95-color-borderLighter: var(--line-light);
   --r95-color-borderLightest: var(--line-light);
-  --r95-color-inputBackground: var(--bg-main);
+  --r95-color-inputBackground: #ffffff;
   --r95-color-inputBackgroundDisabled: var(--bg-panel);
   --r95-color-anchor: var(--accent-green);
   --r95-color-anchorVisited: var(--text-muted);
@@ -234,13 +235,13 @@ body {
 }
 
 .kc-nav-link:hover {
-  background-color: var(--bg-window);
-  box-shadow: inset 2px 0 0 0 var(--accent-green);
+  background-color: var(--accent-blue);
+  color: #ffffff;
 }
 
 .kc-nav-link[aria-current='page'] {
-  background-color: var(--bg-window);
-  box-shadow: inset 2px 0 0 0 var(--accent-green);
+  background-color: var(--accent-blue);
+  color: #ffffff;
 }
 
 /* 未开放条目：纯文本，不给链接 */
@@ -1080,7 +1081,7 @@ select.kc-field {
   position: relative;
   height: 26rem;
   overflow: hidden;
-  background-color: #e9e7e1;
+  background-color: #ffffff;
   border: 1px solid var(--line);
 }
 

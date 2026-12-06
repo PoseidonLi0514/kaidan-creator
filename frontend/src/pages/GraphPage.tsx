@@ -48,12 +48,12 @@ const NODE_TYPES = { story: StoryNodeCard }
   - 选中邻接：--text-main #d4d1c4
   - 压暗：--line 的低透明度
 */
-const EDGE_CONFIRMED = '#55584f'
-const EDGE_AI = '#813b36'
-const EDGE_ACTIVE = '#d4d1c4'
-const EDGE_DIM = 'rgba(85, 88, 79, 0.35)'
-const LABEL_FILL = '#d4d1c4'
-const LABEL_BG = '#111311'
+const EDGE_CONFIRMED = '#808080'
+const EDGE_AI = '#800000'
+const EDGE_ACTIVE = '#000080'
+const EDGE_DIM = 'rgba(128, 128, 128, 0.35)'
+const LABEL_FILL = '#000000'
+const LABEL_BG = '#c0c0c0'
 
 /*
   最小可读缩放：节点标题 12.5px × 0.72 ≈ 9px，是手机上还能认清字的下限。
@@ -486,7 +486,7 @@ function GraphInner() {
               proOptions={{ hideAttribution: false }}
               defaultEdgeOptions={{ type: 'default' }}
             >
-              <Background variant={BackgroundVariant.Dots} gap={22} size={1} color="rgba(146,148,139,0.16)" />
+              <Background variant={BackgroundVariant.Dots} gap={22} size={1} color="rgba(128,128,128,0.28)" />
               <Controls showInteractive={false} className="kc-graph-controls" />
               {/*
                 曾经挂过 MiniMap，但它固定在右下角叠加，正好压在最后一张卡片上，

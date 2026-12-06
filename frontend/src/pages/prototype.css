@@ -85,9 +85,8 @@
 }
 
 .kc-proto-nav-item[aria-current='page'] {
-  background-color: var(--bg-window);
-  color: var(--text-main);
-  box-shadow: inset 2px 0 0 0 var(--accent-green);
+  background-color: var(--accent-blue);
+  color: #ffffff;
 }
 
 /* ---------- 档案列表 ---------- */
