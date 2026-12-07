@@ -7,14 +7,18 @@ type SideNavigationProps = {
   onClose?: () => void
 }
 
+const NAV_SUBTITLE: Record<string, string> = {
+  index: '档案索引',
+  archive: '档案馆',
+  create: 'AI 创作',
+  exploration: '探索地图',
+  graph: '关系图谱',
+  data: '数据管理',
+  settings: '系统设置',
+}
+
 /**
- * 左侧目录。
- *
- * 用普通 nav/ul/li + NavLink，不用 React95 的 List：
- * List 会渲染成 role="menu" / role="menuitem"，那是菜单语义，
- * 用来装站点链接会误导读屏软件。
- *
- * 窄屏时它是抽屉（retro.css 的 .kc-nav），桌面端是常驻左栏。
+ * 左侧目录：静谧纸墨导航栏，宽屏常驻，窄屏平滑抽屉展开。
  */
 export default function SideNavigation({ open = false, onClose }: SideNavigationProps) {
   return (
@@ -23,26 +27,41 @@ export default function SideNavigation({ open = false, onClose }: SideNavigation
         <div className="kc-nav-backdrop" aria-hidden="true" onClick={() => onClose?.()} />
       )}
       <nav className={open ? 'kc-nav kc-nav-open' : 'kc-nav'} aria-label="站点目录">
-        <button type="button" className="kc-nav-close" onClick={() => onClose?.()}>
-          关闭 ✕
-        </button>
-        <p className="kc-nav-h">目录 / DIRECTORY</p>
+        <div className="kc-nav-drawer-head">
+          <span className="kc-nav-drawer-title">目录导航</span>
+          <button
+            type="button"
+            className="kc-nav-close"
+            onClick={() => onClose?.()}
+            aria-label="关闭目录"
+          >
+            ✕
+          </button>
+        </div>
+
+        <p className="kc-nav-h">DIRECTORY · 目录</p>
         <ul className="kc-nav-list">
           {NAV_ITEMS.map((item) => (
             <li key={item.id} className="kc-nav-item">
-              <NavLink to={item.path} end={item.path === '/'} className="kc-nav-link">
-                {item.label}
+              <NavLink
+                to={item.path}
+                end={item.path === '/'}
+                className="kc-nav-link"
+                onClick={() => onClose?.()}
+              >
+                <span className="kc-nav-link-zh">{NAV_SUBTITLE[item.id] ?? item.label}</span>
+                <span className="kc-nav-link-en">{item.label}</span>
               </NavLink>
             </li>
           ))}
         </ul>
 
-        <p className="kc-nav-h">未开放 / CLOSED</p>
+        <p className="kc-nav-h">ARCHIVED · 未开放</p>
         <ul className="kc-nav-list">
           {CLOSED_ITEMS.map((label) => (
             <li key={label} className="kc-nav-item">
               <span className="kc-nav-closed">
-                {label}
+                <span>{label}</span>
                 <span className="kc-nav-tag">未开放</span>
               </span>
             </li>

@@ -1,15 +1,12 @@
 import type { InputHTMLAttributes } from 'react'
-import { Input } from '@react95/core'
 
 type RetroInputProps = InputHTMLAttributes<HTMLInputElement> & {
   className?: string
 }
 
 /**
- * 复古输入框：React95 Input + 暗色 token。
- *
- * 下沉边来自 retro.css 的 --r95-shadow-input（上/左暗、下/右亮）。
+ * 纸墨圆角输入框：复刻 xdsec-sso field-shell 质感（surface 静息底 + 聚焦普鲁士蓝环绕光晕）。
  */
 export default function RetroInput({ className, ...rest }: RetroInputProps) {
-  return <Input className={['kc-input', className].filter(Boolean).join(' ')} {...rest} />
+  return <input className={['kc-input', className].filter(Boolean).join(' ')} {...rest} />
 }

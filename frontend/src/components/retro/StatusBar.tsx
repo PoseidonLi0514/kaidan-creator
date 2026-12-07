@@ -9,7 +9,6 @@ const STATUS_TEXT: Record<BackendStatus, string> = {
   disconnected: '未连接',
 }
 
-/** 目录之外、但确实存在的路由，状态栏里给个人话的名字 */
 const EXTRA_LABEL: Record<string, string> = {
   '/prototype': 'PROTOTYPE',
 }
@@ -23,11 +22,7 @@ function labelOf(pathname: string): string {
 }
 
 /**
- * 底部状态栏：当前栏目、路径、后端状态、数据模式。
- *
- * 这里刻意不放时钟或任何随时间变化的内容：状态栏在每个页面都在，
- * 而 /map 的验收要求「刷新前后截图逐字节一致」，一个跳动的时钟会直接打破它。
- * 系统时间只出现在首页的档案索引里。
+ * 底部静谧细线状态栏（无动态时钟，保持 /map 刷新前后截图确定性）。
  */
 export default function StatusBar() {
   const { pathname } = useLocation()
@@ -35,18 +30,28 @@ export default function StatusBar() {
 
   return (
     <footer className="kc-statusbar">
-      <span>
-        栏目 <b>{labelOf(pathname)}</b>
-      </span>
-      <span>
-        路径 <b>{pathname}</b>
-      </span>
-      <span>
-        后端 <b>{STATUS_TEXT[backendStatus]}</b>
-      </span>
-      <span>
-        模式 <b>{isDemoMode ? 'DEMO' : 'BACKEND'}</b>
-      </span>
+      <div className="kc-statusbar-inner">
+        <span>
+          栏目 <b>{labelOf(pathname)}</b>
+        </span>
+        <span>
+          路径 <b>{pathname}</b>
+        </span>
+        <span className="kc-status-pill">
+          <i
+            className={
+              backendStatus === 'connected'
+                ? 'kc-status-dot kc-status-dot-ok'
+                : 'kc-status-dot'
+            }
+            aria-hidden="true"
+          />
+          后端 <b>{STATUS_TEXT[backendStatus]}</b>
+        </span>
+        <span>
+          模式 <b>{isDemoMode ? 'DEMO' : 'BACKEND'}</b>
+        </span>
+      </div>
     </footer>
   )
 }

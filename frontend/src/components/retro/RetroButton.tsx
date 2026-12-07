@@ -1,23 +1,20 @@
 import type { ButtonHTMLAttributes } from 'react'
-import { Button } from '@react95/core'
 
 type RetroButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   className?: string
 }
 
 /**
- * 复古按钮：React95 Button + 暗色 token。
- *
- * 不传 type 时默认 button，避免在表单外误触发提交。
+ * 纸墨风格按钮：默认干净纸面 1px 描边，激活/主按钮（kc-btn-active / kc-btn-primary）切换为纯墨底反白。
  */
 export default function RetroButton({ className, type, children, ...rest }: RetroButtonProps) {
   return (
-    <Button
+    <button
       type={type ?? 'button'}
       className={['kc-btn', className].filter(Boolean).join(' ')}
       {...rest}
     >
       {children}
-    </Button>
+    </button>
   )
 }

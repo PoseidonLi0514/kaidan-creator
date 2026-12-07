@@ -85,6 +85,7 @@ function App() {
   return (
     <div className="kc-shell">
       <SiteHeader
+        navOpen={navOpen}
         onToggleNav={() =>
           setNavOpenForPath((prev) => (prev === location.pathname ? null : location.pathname))
         }
@@ -93,7 +94,9 @@ function App() {
       <div className="kc-shell-body">
         <SideNavigation open={navOpen} onClose={() => setNavOpenForPath(null)} />
 
-        <main className="kc-content">{pages}</main>
+        <main className="kc-content">
+          <div className="kc-content-inner">{pages}</div>
+        </main>
       </div>
 
       <StatusBar />

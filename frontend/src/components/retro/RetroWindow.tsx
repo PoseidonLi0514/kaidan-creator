@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react'
-import { Frame, TitleBar } from '@react95/core'
-import TitleBarControls from './TitleBarControls'
+import { HairlineRule, SerifHeading } from '../editorial/EditorialPrimitives'
 
 type RetroWindowProps = {
   title: string
@@ -10,11 +9,8 @@ type RetroWindowProps = {
 }
 
 /**
- * 复古窗口：外框 + 标题栏 + 内容区。
- *
- * 外框的凹凸边来自 retro.css 的 --r95-shadow-out（内层 1px 亮/暗边 + 外层 1px 描边）。
- * 间距一律由 retro.css 的类控制，不用 Tailwind 工具类 —— React95 的样式在
- * `react95` layer 里，工具类压不过它，模版第四节第 5 条也要求不加 !important。
+ * 纸墨编辑部主卡片容器：
+ * 自动将「中文标题 / ENGLISH SUBTITLE」拆分为思源宋体主标题 + 等宽英文眉标 + 1px 舒展细线。
  */
 export default function RetroWindow({
   title,
@@ -22,12 +18,21 @@ export default function RetroWindow({
   className,
   bodyClassName,
 }: RetroWindowProps) {
+  const parts = title.split(' / ')
+  const hasSplit = parts.length === 2 && /^[A-Z0-9\s_-]+$/.test(parts[1].trim())
+  const primaryTitle = hasSplit ? parts[0].trim() : title
+  const eyebrow = hasSplit ? parts[1].trim() : null
+
   return (
-    <Frame className={['kc-window', className].filter(Boolean).join(' ')}>
-      <TitleBar title={title} active className="kc-titlebar">
-        <TitleBarControls />
-      </TitleBar>
+    <section className={['kc-window', className].filter(Boolean).join(' ')}>
+      <header className="kc-window-head">
+        {eyebrow && <p className="kc-window-eyebrow">{eyebrow}</p>}
+        <SerifHeading as="h1" className="kc-window-title">
+          {primaryTitle}
+        </SerifHeading>
+        <HairlineRule className="kc-window-rule" />
+      </header>
       <div className={['kc-window-body', bodyClassName].filter(Boolean).join(' ')}>{children}</div>
-    </Frame>
+    </section>
   )
 }
