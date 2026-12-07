@@ -9,8 +9,7 @@ type RetroWindowProps = {
 }
 
 /**
- * 纸墨编辑部主卡片容器：
- * 自动将「中文标题 / ENGLISH SUBTITLE」拆分为思源宋体主标题 + 等宽英文眉标 + 1px 舒展细线。
+ * 纸墨主卡片容器：仅展示直接传递信息的衬线主标题与 1px 细分割线，不附带装饰性英文眉标。
  */
 export default function RetroWindow({
   title,
@@ -18,17 +17,11 @@ export default function RetroWindow({
   className,
   bodyClassName,
 }: RetroWindowProps) {
-  const parts = title.split(' / ')
-  const hasSplit = parts.length === 2 && /^[A-Z0-9\s_-]+$/.test(parts[1].trim())
-  const primaryTitle = hasSplit ? parts[0].trim() : title
-  const eyebrow = hasSplit ? parts[1].trim() : null
-
   return (
     <section className={['kc-window', className].filter(Boolean).join(' ')}>
       <header className="kc-window-head">
-        {eyebrow && <p className="kc-window-eyebrow">{eyebrow}</p>}
         <SerifHeading as="h1" className="kc-window-title">
-          {primaryTitle}
+          {title}
         </SerifHeading>
         <HairlineRule className="kc-window-rule" />
       </header>

@@ -235,7 +235,7 @@ export function DelineateThemeFab() {
       </svg>
 
       <span className="delineate-tip" aria-hidden="true">
-        {isNight ? '浅色 · Day' : '深色 · Night'}
+        {isNight ? '浅色模式' : '深色模式'}
       </span>
     </button>
   )

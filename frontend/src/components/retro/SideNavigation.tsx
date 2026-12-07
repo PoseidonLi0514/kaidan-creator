@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom'
-import { CLOSED_ITEMS, NAV_ITEMS } from './navItems'
+import { NAV_ITEMS } from './navItems'
 
 type SideNavigationProps = {
   /** 窄屏抽屉是否展开 */
@@ -7,18 +7,8 @@ type SideNavigationProps = {
   onClose?: () => void
 }
 
-const NAV_SUBTITLE: Record<string, string> = {
-  index: '档案索引',
-  archive: '档案馆',
-  create: 'AI 创作',
-  exploration: '探索地图',
-  graph: '关系图谱',
-  data: '数据管理',
-  settings: '系统设置',
-}
-
 /**
- * 左侧目录：静谧纸墨导航栏，宽屏常驻，窄屏平滑抽屉展开。
+ * 左侧目录：仅保留真实可访问栏目，不放英文装饰副标或占位未开放条目。
  */
 export default function SideNavigation({ open = false, onClose }: SideNavigationProps) {
   return (
@@ -28,7 +18,7 @@ export default function SideNavigation({ open = false, onClose }: SideNavigation
       )}
       <nav className={open ? 'kc-nav kc-nav-open' : 'kc-nav'} aria-label="站点目录">
         <div className="kc-nav-drawer-head">
-          <span className="kc-nav-drawer-title">目录导航</span>
+          <span className="kc-nav-drawer-title">目录</span>
           <button
             type="button"
             className="kc-nav-close"
@@ -39,7 +29,6 @@ export default function SideNavigation({ open = false, onClose }: SideNavigation
           </button>
         </div>
 
-        <p className="kc-nav-h">DIRECTORY · 目录</p>
         <ul className="kc-nav-list">
           {NAV_ITEMS.map((item) => (
             <li key={item.id} className="kc-nav-item">
@@ -49,21 +38,8 @@ export default function SideNavigation({ open = false, onClose }: SideNavigation
                 className="kc-nav-link"
                 onClick={() => onClose?.()}
               >
-                <span className="kc-nav-link-zh">{NAV_SUBTITLE[item.id] ?? item.label}</span>
-                <span className="kc-nav-link-en">{item.label}</span>
+                <span className="kc-nav-link-zh">{item.label}</span>
               </NavLink>
-            </li>
-          ))}
-        </ul>
-
-        <p className="kc-nav-h">ARCHIVED · 未开放</p>
-        <ul className="kc-nav-list">
-          {CLOSED_ITEMS.map((label) => (
-            <li key={label} className="kc-nav-item">
-              <span className="kc-nav-closed">
-                <span>{label}</span>
-                <span className="kc-nav-tag">未开放</span>
-              </span>
             </li>
           ))}
         </ul>

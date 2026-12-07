@@ -1,6 +1,6 @@
 /*
  * 独立欢迎页：复刻 xdsec-sso AuthShell 纸墨主舞台比例，
- * 完整响应 Day（纯白画布）与 Night（深曜岩蓝黑）双色主题。
+ * 仅保留必要信息与操作，不堆砌装饰性小字。
  */
 
 .kc-welcome {
@@ -26,39 +26,6 @@
   min-height: 36px;
 }
 
-.kc-welcome-telemetry {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 6px 18px;
-  color: var(--mute);
-  font-family: var(--font-mono);
-  font-size: 11.5px;
-  letter-spacing: 0.05em;
-}
-
-.kc-welcome-telemetry p {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0;
-}
-
-.kc-welcome-telemetry strong {
-  color: var(--ink-2);
-  font-weight: 500;
-}
-
-.kc-welcome-telemetry i:not(.kc-status-dot) {
-  padding: 1px 6px;
-  border-radius: 999px;
-  border: 1px solid var(--hair);
-  color: var(--mute);
-  font-size: 10px;
-  font-style: normal;
-}
-
 .kc-welcome-main {
   display: flex;
   flex: 1 1 auto;
@@ -66,7 +33,7 @@
   align-items: center;
   justify-content: center;
   width: 100%;
-  padding: 24px 0 8vh;
+  padding: 20px 0 10vh;
 }
 
 .kc-welcome-stage {
@@ -74,7 +41,7 @@
   flex-direction: column;
   align-items: center;
   width: 100%;
-  max-width: 440px;
+  max-width: 400px;
   text-align: center;
 }
 
@@ -82,13 +49,13 @@
   display: flex;
   justify-content: center;
   width: 100%;
-  margin-bottom: 18px;
+  margin-bottom: 20px;
 }
 
 .kc-entrance {
   display: block;
-  width: min(290px, 68vw);
-  max-height: 28vh;
+  width: min(260px, 64vw);
+  max-height: 26vh;
   overflow: visible;
   animation: fadeUp 0.9s var(--ease-out-soft) both;
 }
@@ -162,17 +129,8 @@
   width: 100%;
 }
 
-.kc-welcome-eyebrow {
-  margin: 0 0 10px;
-  color: var(--mute);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.16em;
-  animation: fadeUp 0.7s var(--ease-out-soft) 60ms both;
-}
-
 .kc-welcome-heading {
-  font-size: clamp(34px, 5vw, 46px);
+  font-size: clamp(34px, 5vw, 44px);
   letter-spacing: 0.06em;
 }
 
@@ -183,19 +141,9 @@
 .kc-welcome-description {
   margin: 0;
   color: var(--ink-2);
-  font-size: 15.5px;
+  font-size: 15px;
   line-height: 1.7;
-  letter-spacing: 0.04em;
-  animation: fadeUp 0.75s var(--ease-out-soft) 180ms both;
-}
-
-.kc-welcome-translation {
-  margin: 6px 0 0;
-  color: var(--mute);
-  font-family: var(--font-en);
-  font-size: 13px;
-  letter-spacing: 0.03em;
-  animation: fadeUp 0.75s var(--ease-out-soft) 240ms both;
+  animation: fadeUp 0.75s var(--ease-out-soft) 160ms both;
 }
 
 .kc-welcome-actions {
@@ -205,18 +153,18 @@
   width: 100%;
   margin-top: 28px;
   gap: 14px;
-  animation: fadeUp 0.8s var(--ease-out-soft) 300ms both;
+  animation: fadeUp 0.8s var(--ease-out-soft) 240ms both;
 }
 
 .kc-welcome-cta {
   width: 100%;
   height: 48px;
   font-size: 15px;
-  letter-spacing: 0.24em;
+  letter-spacing: 0.22em;
 }
 
 .kc-welcome-cta .btn-key-label {
-  margin-right: -0.24em;
+  margin-right: -0.22em;
 }
 
 .kc-welcome-secondary {
@@ -227,55 +175,12 @@
   padding: 0 2px;
 }
 
-.kc-welcome-kbd {
+.kc-welcome-count {
   color: var(--mute);
-  font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 13.5px;
+  font-variant-numeric: tabular-nums;
 }
 
-.kc-welcome-statusbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 24px;
-  width: 100%;
-  padding-top: 14px;
-  padding-right: 4.5rem;
-  border-top: 1px solid var(--hair);
-}
-
-.kc-welcome-status {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 7px;
-  color: var(--mute);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.06em;
-}
-
-.kc-welcome-status strong {
-  color: var(--ink-2);
-  font-weight: 500;
-}
-
-@media (max-width: 600px) {
-  .kc-welcome-header {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 10px;
-  }
-
-  .kc-welcome-telemetry {
-    justify-content: flex-start;
-  }
-
-  .kc-welcome-main {
-    padding: 18px 0 6vh;
-  }
-
-  .kc-welcome-secondary {
-    flex-direction: column;
-    gap: 6px;
-  }
+.kc-welcome-spacer {
+  height: 36px;
 }
