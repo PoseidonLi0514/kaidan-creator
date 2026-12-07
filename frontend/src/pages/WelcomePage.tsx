@@ -1,7 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import {
+  BrandMark,
+  HairlineRule,
+  SerifHeading,
+  TextAction,
+} from '../components/editorial/EditorialPrimitives'
 import WelcomeEntrance from '../components/retro/WelcomeEntrance'
 import { isDemoMode } from '../data'
+import { DelineateThemeFab } from '../features/theme/ThemeContext'
 import { storyCodes } from '../lib/storyCode'
 import { useAppStore } from '../store/useAppStore'
 import type { Story } from '../types/domain'
@@ -27,20 +34,6 @@ export default function WelcomePage() {
     void loadStories()
   }, [loadStories])
 
-  /*
-   * 入口页是深色的，但全站根元素是浅灰底、滚动条常驻。
-   * 只在挂载期间给 <html> 挂一个标记，让根元素背景和滚动条跟着变深；
-   * 卸载时摘掉，站内页面恢复原样。
-   *
-   * 不动 overflow / scrollbar-gutter：地图页依赖滚动条恒定占位来保证截图一致，
-   * 这里只改颜色，不改宽度。
-   */
-  useEffect(() => {
-    const root = document.documentElement
-    root.classList.add('kc-welcome-active')
-    return () => root.classList.remove('kc-welcome-active')
-  }, [])
-
   useEffect(
     () => () => {
       if (timeoutRef.current !== null) window.clearTimeout(timeoutRef.current)
@@ -57,7 +50,7 @@ export default function WelcomePage() {
       ),
     [stories],
   )
-  const archiveNode = newestStory ? codes.get(newestStory.id) ?? 'KC-0000' : 'KC-0000'
+  const archiveNode = newestStory ? (codes.get(newestStory.id) ?? 'KC-0000') : 'KC-0000'
   const systemStatus = isDemoMode
     ? 'DEMO'
     : backendStatus === 'connected'
@@ -76,13 +69,15 @@ export default function WelcomePage() {
     if (enteringRef.current) return
     enteringRef.current = true
     setIsEntering(true)
-    const delay = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 340
+    const delay = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 480
     timeoutRef.current = window.setTimeout(() => navigate('/map'), delay)
   }, [navigate])
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       if (event.key !== 'Enter' || event.repeat) return
+      const target = event.target as HTMLElement | null
+      if (target && (target.tagName === 'A' || target.tagName === 'BUTTON')) return
       event.preventDefault()
       beginEntry()
     }
@@ -103,58 +98,81 @@ export default function WelcomePage() {
   return (
     <div className={`kc-welcome${isEntering ? ' is-entering' : ''}`}>
       <header className="kc-welcome-header">
-        <div className="kc-welcome-brand">
-          <span>KAIDAN CREATOR</span>
-          <span>UNKNOWN PHENOMENA ARCHIVE</span>
-        </div>
+        <BrandMark to="/home" />
         <div className="kc-welcome-telemetry" aria-label="档案馆状态">
           <p>
-            <span>ARCHIVE NODE:</span>
+            <span>NODE</span>
             <strong>{archiveNodeStatus}</strong>
             {!loading && !error && !newestStory && <i>EMPTY</i>}
           </p>
           <p>
-            <span>SYSTEM STATUS:</span>
+            <i
+              className={
+                backendStatus === 'connected'
+                  ? 'kc-status-dot kc-status-dot-ok'
+                  : 'kc-status-dot'
+              }
+              aria-hidden="true"
+            />
+            <span>STATUS</span>
             <strong>{systemStatus}</strong>
           </p>
         </div>
       </header>
 
       <main className="kc-welcome-main">
-        <WelcomeEntrance isEntering={isEntering} />
+        <div className="kc-welcome-stage">
+          <div className="kc-welcome-visual">
+            <WelcomeEntrance isEntering={isEntering} />
+          </div>
 
-        <section className="kc-welcome-title" aria-label="Kaidan Creator">
-          <h1>KAIDAN CREATOR</h1>
-          <p className="kc-welcome-subtitle">UNKNOWN PHENOMENA ARCHIVE</p>
-          <p className="kc-welcome-chinese">未知现象档案馆</p>
-          <p className="kc-welcome-description">在地图之外，还有尚未被记录的地方。</p>
-          <p className="kc-welcome-translation">
-            BEYOND THE MAP, SOMETHING REMAINS UNEXPLORED.
-          </p>
-        </section>
+          <section className="kc-welcome-copy" aria-label="Kaidan Creator">
+            <p className="kc-welcome-eyebrow">KAIDAN CREATOR · UNKNOWN PHENOMENA ARCHIVE</p>
+            <SerifHeading as="h1" className="kc-welcome-heading">
+              未知现象档案馆
+            </SerifHeading>
+            <HairlineRule className="kc-welcome-rule" />
+            <p className="kc-welcome-description">
+              在地图之外，还有尚未被记录的地方。
+            </p>
+            <p className="kc-welcome-translation">
+              Beyond the map, something remains unexplored.
+            </p>
+          </section>
 
-        <button
-          className="kc-welcome-button"
-          type="button"
-          onClick={beginEntry}
-          aria-disabled={isEntering}
-        >
-          <span>ENTER THE ARCHIVE</span>
-          <small>PRESS ENTER TO CONTINUE</small>
-        </button>
+          <div className="kc-welcome-actions">
+            <button
+              type="button"
+              onClick={beginEntry}
+              disabled={isEntering}
+              data-loading={isEntering ? 'true' : 'false'}
+              className="btn-key kc-welcome-cta"
+            >
+              <span className="btn-key-label">进入档案馆</span>
+              <span className="btn-key-spinner" aria-hidden="true" />
+            </button>
+
+            <div className="kc-welcome-secondary">
+              <TextAction to="/home" tone="ink">
+                浏览档案索引 →
+              </TextAction>
+              <span className="kc-welcome-kbd">按 Enter 继续</span>
+            </div>
+          </div>
+        </div>
       </main>
 
       <footer className="kc-welcome-statusbar">
         <div className="kc-welcome-status">
-          <span>ARCHIVE STATUS</span>
+          <span>ARCHIVE</span>
           <strong>{archiveStatus}</strong>
         </div>
         <div className="kc-welcome-status">
-          <span>DATA MODE</span>
+          <span>MODE</span>
           <strong>{isDemoMode ? 'DEMO' : 'BACKEND'}</strong>
         </div>
         <div className="kc-welcome-status">
-          <span>RECORD COUNT</span>
+          <span>RECORDS</span>
           <strong>{stories.length}</strong>
         </div>
         <div className="kc-welcome-status">
@@ -162,6 +180,8 @@ export default function WelcomePage() {
           <strong>{__APP_VERSION__}</strong>
         </div>
       </footer>
+
+      <DelineateThemeFab />
     </div>
   )
 }

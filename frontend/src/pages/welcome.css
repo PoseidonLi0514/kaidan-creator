@@ -1,110 +1,61 @@
+/*
+ * 独立欢迎页：复刻 xdsec-sso AuthShell 纸墨主舞台比例，
+ * 完整响应 Day（纯白画布）与 Night（深曜岩蓝黑）双色主题。
+ */
+
 .kc-welcome {
-  --w-bg: #08090a;
-  --w-panel: #101214;
-  --w-line: #2a2d2e;
-  --w-text: #d6d4cc;
-  --w-muted: #8b8d88;
-  --w-red: #7a2f2a;
-  --w-black: #000000;
-  --w-scan: rgba(214, 212, 204, 0.025);
-  --w-grid: rgba(214, 212, 204, 0.018);
-  --w-noise: rgba(214, 212, 204, 0.035);
-  box-sizing: border-box;
   position: relative;
-  isolation: isolate;
   display: flex;
   flex-direction: column;
+  justify-content: space-between;
   width: 100%;
   min-height: 100vh;
   min-height: 100dvh;
-  padding: 22px clamp(16px, 5vw, 64px) 0;
-  overflow-x: hidden;
-  background-color: var(--w-bg);
-  background-image:
-    repeating-linear-gradient(
-      to bottom,
-      transparent 0,
-      transparent 3px,
-      var(--w-scan) 4px
-    ),
-    linear-gradient(var(--w-grid) 1px, transparent 1px),
-    linear-gradient(90deg, var(--w-grid) 1px, transparent 1px);
-  background-size: auto, 48px 48px, 48px 48px;
-  color: var(--w-text);
-  font-family: ui-monospace, Consolas, 'Microsoft YaHei', monospace;
-  opacity: 0;
-  animation: kc-welcome-appear 220ms ease-out forwards;
-}
-
-.kc-welcome::after {
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  background-image: radial-gradient(var(--w-noise) 0.5px, transparent 0.8px);
-  background-size: 4px 4px;
-  content: '';
-  pointer-events: none;
-}
-
-.kc-welcome *,
-.kc-welcome *::before,
-.kc-welcome *::after {
-  box-sizing: border-box;
+  padding: clamp(20px, 3vw, 32px) clamp(20px, 4vw, 44px);
+  background-color: var(--paper);
+  color: var(--ink);
+  overflow-x: clip;
 }
 
 .kc-welcome-header {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
-  gap: 20px;
+  gap: 16px;
   width: 100%;
-  max-width: 1440px;
-  margin: 0 auto;
-  animation: kc-welcome-appear 260ms ease-out 80ms both;
-}
-
-.kc-welcome-brand {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-  color: var(--w-text);
-  font-size: 12px;
-  letter-spacing: 0.13em;
-}
-
-.kc-welcome-brand span:last-child {
-  color: var(--w-muted);
-  font-size: 10px;
-  letter-spacing: 0.1em;
+  min-height: 36px;
 }
 
 .kc-welcome-telemetry {
-  display: grid;
-  gap: 4px;
-  min-width: 0;
-  color: var(--w-muted);
-  font-size: 10px;
-  letter-spacing: 0.04em;
-  text-align: right;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px 18px;
+  color: var(--mute);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  letter-spacing: 0.05em;
 }
 
 .kc-welcome-telemetry p {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 4px 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   margin: 0;
 }
 
 .kc-welcome-telemetry strong {
-  color: var(--w-text);
+  color: var(--ink-2);
   font-weight: 500;
 }
 
-.kc-welcome-telemetry i {
-  color: var(--w-muted);
-  font-size: 9px;
+.kc-welcome-telemetry i:not(.kc-status-dot) {
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--hair);
+  color: var(--mute);
+  font-size: 10px;
   font-style: normal;
 }
 
@@ -114,359 +65,217 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  min-width: 0;
-  padding: 14px 0 20px;
+  width: 100%;
+  padding: 24px 0 8vh;
+}
+
+.kc-welcome-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: 440px;
   text-align: center;
+}
+
+.kc-welcome-visual {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  margin-bottom: 18px;
 }
 
 .kc-entrance {
   display: block;
-  width: min(390px, 42vw);
-  max-height: 34vh;
+  width: min(290px, 68vw);
+  max-height: 28vh;
   overflow: visible;
-  filter: blur(5px);
-  opacity: 0;
-  animation: kc-entrance-focus 560ms cubic-bezier(0.2, 0.7, 0.2, 1) 100ms forwards;
+  animation: fadeUp 0.9s var(--ease-out-soft) both;
 }
 
 .kc-entrance-shadow {
-  fill: var(--w-panel);
+  fill: var(--surface);
 }
 
 .kc-entrance-frame {
   fill: none;
-  stroke: var(--w-line);
-  stroke-width: 2;
-  stroke-linejoin: bevel;
+  stroke: var(--hair-strong);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
 }
 
 .kc-entrance-inner-frame {
   fill: none;
-  stroke: var(--w-muted);
-  stroke-opacity: 0.38;
+  stroke: var(--hair);
   stroke-width: 1;
-  stroke-linejoin: bevel;
+  stroke-linejoin: round;
 }
 
 .kc-entrance-portal {
-  fill: var(--w-black);
+  fill: color-mix(in oklab, var(--ink) 88%, var(--petrol));
   transform-box: fill-box;
   transform-origin: center;
-  transition: transform 280ms ease-in;
+  transition: transform 0.5s var(--ease-out-soft);
+}
+
+:root[data-theme='night'] .kc-entrance-portal {
+  fill: color-mix(in oklab, var(--surface) 72%, var(--petrol) 28%);
 }
 
 .kc-entrance-entering .kc-entrance-portal {
-  transform: scale(1.16);
+  transform: scale(1.12);
 }
 
 .kc-entrance-road {
-  fill: var(--w-panel);
-  stroke: var(--w-line);
-  stroke-width: 1;
-  stroke-linejoin: bevel;
+  fill: var(--paper);
+  stroke: var(--hair-strong);
+  stroke-width: 1.1;
+  stroke-linejoin: round;
 }
 
 .kc-entrance-road-line {
   fill: none;
-  stroke: var(--w-muted);
-  stroke-opacity: 0.45;
-  stroke-width: 1;
-  stroke-linecap: square;
+  stroke: var(--petrol);
+  stroke-opacity: 0.7;
+  stroke-width: 1.2;
+  stroke-linecap: round;
 }
 
 .kc-entrance-tick {
   fill: none;
-  stroke: var(--w-red);
-  stroke-width: 1;
-  stroke-linecap: square;
+  stroke: var(--petrol);
+  stroke-opacity: 0.65;
+  stroke-width: 1.1;
+  stroke-linecap: round;
 }
 
 .kc-entrance-ground {
   fill: none;
-  stroke: var(--w-line);
+  stroke: var(--hair-strong);
   stroke-width: 1;
 }
 
-.kc-welcome-title {
+.kc-welcome-copy {
   display: flex;
   flex-direction: column;
   align-items: center;
-  min-width: 0;
-  margin-top: 7px;
+  width: 100%;
 }
 
-.kc-welcome-title h1,
-.kc-welcome-subtitle,
-.kc-welcome-chinese,
-.kc-welcome-description,
-.kc-welcome-translation {
-  margin: 0;
-  opacity: 0;
-  animation: kc-welcome-line 260ms ease-out both;
-}
-
-.kc-welcome-title h1 {
-  color: var(--w-text);
-  font-family: ui-monospace, Consolas, monospace;
-  font-size: clamp(24px, 3.2vw, 36px);
-  font-weight: 500;
-  letter-spacing: 0.14em;
-  line-height: 1.2;
-  animation-delay: 400ms;
-}
-
-.kc-welcome-subtitle {
-  margin-top: 5px;
-  color: var(--w-muted);
+.kc-welcome-eyebrow {
+  margin: 0 0 10px;
+  color: var(--mute);
+  font-family: var(--font-mono);
   font-size: 11px;
-  letter-spacing: 0.2em;
-  animation-delay: 480ms;
+  letter-spacing: 0.16em;
+  animation: fadeUp 0.7s var(--ease-out-soft) 60ms both;
 }
 
-.kc-welcome-chinese {
-  margin-top: 12px;
-  color: var(--w-text);
-  font-family: 'Microsoft YaHei', 'Noto Sans SC', sans-serif;
-  font-size: 17px;
-  letter-spacing: 0.18em;
-  animation-delay: 560ms;
+.kc-welcome-heading {
+  font-size: clamp(34px, 5vw, 46px);
+  letter-spacing: 0.06em;
+}
+
+.kc-welcome-rule {
+  margin: 18px 0 16px;
 }
 
 .kc-welcome-description {
-  margin-top: 5px;
-  color: var(--w-muted);
-  font-family: 'Microsoft YaHei', 'Noto Sans SC', sans-serif;
-  font-size: 12px;
-  letter-spacing: 0.08em;
-  animation-delay: 640ms;
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 15.5px;
+  line-height: 1.7;
+  letter-spacing: 0.04em;
+  animation: fadeUp 0.75s var(--ease-out-soft) 180ms both;
 }
 
 .kc-welcome-translation {
-  margin-top: 8px;
-  color: var(--w-muted);
-  font-size: 9px;
-  letter-spacing: 0.13em;
-  animation-delay: 720ms;
+  margin: 6px 0 0;
+  color: var(--mute);
+  font-family: var(--font-en);
+  font-size: 13px;
+  letter-spacing: 0.03em;
+  animation: fadeUp 0.75s var(--ease-out-soft) 240ms both;
 }
 
-.kc-welcome-button {
+.kc-welcome-actions {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 5px;
-  width: min(340px, 88vw);
-  min-height: 54px;
-  margin-top: 22px;
-  padding: 8px 14px;
-  border: 1px solid var(--w-line);
-  background-color: var(--w-panel);
-  box-shadow:
-    inset 1px 1px 0 var(--w-muted),
-    inset -1px -1px 0 var(--w-black),
-    0 0 0 2px var(--w-bg);
-  color: var(--w-text);
-  cursor: pointer;
-  font: inherit;
-  letter-spacing: 0.16em;
-  opacity: 0;
-  animation: kc-welcome-line 280ms ease-out 820ms both;
-  clip-path: polygon(0 4px, 4px 4px, 4px 0, calc(100% - 4px) 0, calc(100% - 4px) 4px, 100% 4px, 100% calc(100% - 4px), calc(100% - 4px) calc(100% - 4px), calc(100% - 4px) 100%, 4px 100%, 4px calc(100% - 4px), 0 calc(100% - 4px));
-  transition:
-    background-color 120ms ease,
-    border-color 120ms ease,
-    color 120ms ease,
-    transform 80ms ease;
+  width: 100%;
+  margin-top: 28px;
+  gap: 14px;
+  animation: fadeUp 0.8s var(--ease-out-soft) 300ms both;
 }
 
-.kc-welcome-button:hover:not([aria-disabled='true']) {
-  border-color: var(--w-red);
-  background-color: var(--w-red);
-  color: var(--w-black);
+.kc-welcome-cta {
+  width: 100%;
+  height: 48px;
+  font-size: 15px;
+  letter-spacing: 0.24em;
 }
 
-.kc-welcome-button:active:not([aria-disabled='true']) {
-  transform: translateY(1px);
+.kc-welcome-cta .btn-key-label {
+  margin-right: -0.24em;
 }
 
-.kc-welcome-button:focus-visible {
-  outline: 2px solid var(--w-text);
-  outline-offset: 4px;
+.kc-welcome-secondary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0 2px;
 }
 
-.kc-welcome-button[aria-disabled='true'] {
-  cursor: default;
-}
-
-.kc-welcome-button small {
-  color: inherit;
-  font-size: 9px;
-  letter-spacing: 0.12em;
+.kc-welcome-kbd {
+  color: var(--mute);
+  font-family: var(--font-mono);
+  font-size: 12px;
 }
 
 .kc-welcome-statusbar {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 24px;
   width: 100%;
-  max-width: 1440px;
-  min-width: 0;
-  margin: auto auto 0;
-  padding: 11px 0 max(13px, env(safe-area-inset-bottom));
-  border-top: 1px solid var(--w-line);
-  animation: kc-welcome-appear 260ms ease-out 100ms both;
+  padding-top: 14px;
+  padding-right: 4.5rem;
+  border-top: 1px solid var(--hair);
 }
 
 .kc-welcome-status {
-  display: flex;
-  flex-wrap: wrap;
+  display: inline-flex;
   align-items: baseline;
-  gap: 4px 8px;
-  min-width: 0;
-  color: var(--w-muted);
-  font-size: 9px;
-  letter-spacing: 0.08em;
+  gap: 7px;
+  color: var(--mute);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
 }
 
 .kc-welcome-status strong {
-  color: var(--w-text);
-  font-size: 10px;
+  color: var(--ink-2);
   font-weight: 500;
-  overflow-wrap: anywhere;
-}
-
-@keyframes kc-welcome-appear {
-  to {
-    opacity: 1;
-  }
-}
-
-@keyframes kc-entrance-focus {
-  to {
-    filter: blur(0);
-    opacity: 1;
-  }
-}
-
-@keyframes kc-welcome-line {
-  from {
-    opacity: 0;
-    transform: translateY(5px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
 }
 
 @media (max-width: 600px) {
-  .kc-welcome {
-    padding: 16px 16px 0;
-  }
-
   .kc-welcome-header {
+    flex-direction: column;
+    align-items: flex-start;
     gap: 10px;
   }
 
-  .kc-welcome-brand {
-    font-size: 10px;
-    letter-spacing: 0.08em;
-  }
-
-  .kc-welcome-brand span:last-child {
-    max-width: 148px;
-    font-size: 8px;
-  }
-
   .kc-welcome-telemetry {
-    flex: 0 1 54%;
-    font-size: 8px;
+    justify-content: flex-start;
   }
 
   .kc-welcome-main {
-    padding: 12px 0;
+    padding: 18px 0 6vh;
   }
 
-  .kc-entrance {
-    width: 60vw;
-    max-width: 260px;
-    max-height: 27vh;
+  .kc-welcome-secondary {
+    flex-direction: column;
+    gap: 6px;
   }
-
-  .kc-welcome-title h1 {
-    font-size: clamp(21px, 6vw, 27px);
-    letter-spacing: 0.09em;
-  }
-
-  .kc-welcome-subtitle {
-    font-size: 9px;
-    letter-spacing: 0.13em;
-  }
-
-  .kc-welcome-chinese {
-    margin-top: 9px;
-    font-size: 15px;
-  }
-
-  .kc-welcome-description {
-    font-size: 11px;
-  }
-
-  .kc-welcome-translation {
-    max-width: 100%;
-    font-size: 8px;
-    letter-spacing: 0.06em;
-  }
-
-  .kc-welcome-button {
-    width: 100%;
-    min-height: 52px;
-    margin-top: 18px;
-  }
-
-  .kc-welcome-statusbar {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px 12px;
-    padding-top: 9px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .kc-welcome,
-  .kc-welcome-header,
-  .kc-entrance,
-  .kc-welcome-title h1,
-  .kc-welcome-subtitle,
-  .kc-welcome-chinese,
-  .kc-welcome-description,
-  .kc-welcome-translation,
-  .kc-welcome-button,
-  .kc-welcome-statusbar {
-    animation: none;
-    filter: none;
-    opacity: 1;
-    transform: none;
-  }
-
-  .kc-entrance-portal,
-  .kc-welcome-button {
-    transition: none;
-  }
-}
-
-/*
- * 根元素跟随入口页变深。
- *
- * 全站 html 是 #c0c0c0 且滚动条常驻（index.css 里为了地图截图一致刻意这么设的），
- * 所以入口页右边缘会露出一条浅灰滚动条槽。
- * 这里只在 .kc-welcome 挂载期间改根元素的配色，让滚动条按深色绘制。
- * 不碰 overflow 与 scrollbar-gutter，避免影响地图页的布局宽度。
- */
-html.kc-welcome-active {
-  color-scheme: dark;
-  background-color: #08090a;
-}
-
-html.kc-welcome-active body {
-  background-color: #08090a;
 }
