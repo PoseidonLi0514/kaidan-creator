@@ -29,6 +29,7 @@ import TokenRequired from '../components/TokenRequired'
 import RetroButton from '../components/retro/RetroButton'
 import RetroWindow from '../components/retro/RetroWindow'
 import { isUnauthorizedError, repository, type MapPosition } from '../data'
+import { useTheme, type ThemeMode } from '../features/theme/ThemeContext'
 import { contourField, type ContourFieldResult } from '../lib/contour'
 import { computeDeterministicLayout, hashUnit, normalizeLayout } from '../lib/graphLayout'
 import { storyCodes } from '../lib/storyCode'
@@ -47,34 +48,69 @@ const FIELD_CELL = 11
  * 的分界）与旧版完全同形；往里 0.55 / 0.78 两档只在更密的核心出现。
  */
 const FIELD_THRESHOLDS = [0.33, 0.55, 0.78]
-/* 每档填充色：全是黑系，最浅一档也远深于纸白，不会被读成"未探索" */
-const BAND_FILLS = ['#d0d0d0', '#808080', '#000080']
 const NODE_RADIUS = 7
 const MIN_NODE_DIST = 96
 
-/* 标签字体：终端风格等宽栈，中文回退与全站一致 */
-const LABEL_FONT = "11px ui-monospace, Consolas, 'Microsoft YaHei', monospace"
+/* 标签字体：与全站 IBM Plex Mono 等宽栈一致 */
+const LABEL_FONT = "11px 'IBM Plex Mono', ui-monospace, Consolas, 'Microsoft YaHei', monospace"
 
-/*
- * 窄屏标签预算。
- *
- * 画布宽度小于 NARROW_WIDTH 时，全量标签必然互相压字：一张 KC-0001 要 60px 宽，
- * 340px 的画布塞不下八张，避让算法只能把它们一张张丢掉，最后剩下的位置也很随机。
- * 窄屏只画"选中节点 + 它的邻接节点"，其余节点只留圆点；
- * 还没有选中时退化为度数最高的 NARROW_LABEL_FALLBACK 个，
- * 免得整张图一个编号都读不到。
- *
- * 这里只决定"给谁画标签"，坐标生成、等值线、避让规则都没变。
- */
 const NARROW_WIDTH = 640
 const NARROW_LABEL_FALLBACK = 3
 
-const PAPER = '#ffffff'
-const INK = '#000080'
-const PAPER_TEXT = '#000000'
-const INK_TEXT = '#ffffff'
-/** 选中节点的圈：暗红，只在选中时出现，不影响默认画面 */
-const SELECT_RING = '#000080'
+interface MapPalette {
+  paper: string
+  grain: string
+  bandFills: [string, string, string]
+  outerStroke: string
+  relationLine: string
+  ink: string
+  inkText: string
+  paperText: string
+  selectRing: string
+  haloDark: string
+  haloLight: string
+  aiRingDark: string
+  aiRingLight: string
+  labelBgDark: string
+  labelBgLight: string
+}
+
+const MAP_PALETTES: Record<ThemeMode, MapPalette> = {
+  day: {
+    paper: '#ffffff',
+    grain: 'rgba(17,19,24,0.045)',
+    bandFills: ['#dde4ee', '#7f9fc2', '#26568c'],
+    outerStroke: 'rgba(38,86,140,0.45)',
+    relationLine: 'rgba(255,255,255,0.48)',
+    ink: '#111318',
+    inkText: '#ffffff',
+    paperText: '#111318',
+    selectRing: '#26568c',
+    haloDark: 'rgba(255,255,255,0.18)',
+    haloLight: 'rgba(17,19,24,0.08)',
+    aiRingDark: 'rgba(255,255,255,0.68)',
+    aiRingLight: 'rgba(38,86,140,0.5)',
+    labelBgDark: 'rgba(17,19,24,0.86)',
+    labelBgLight: 'rgba(246,247,249,0.94)',
+  },
+  night: {
+    paper: '#0f1219',
+    grain: 'rgba(243,245,248,0.04)',
+    bandFills: ['#1a2234', '#283c63', '#4979be'],
+    outerStroke: 'rgba(110,168,254,0.42)',
+    relationLine: 'rgba(243,245,248,0.28)',
+    ink: '#f3f5f8',
+    inkText: '#f3f5f8',
+    paperText: '#f3f5f8',
+    selectRing: '#6ea8fe',
+    haloDark: 'rgba(110,168,254,0.22)',
+    haloLight: 'rgba(243,245,248,0.12)',
+    aiRingDark: 'rgba(110,168,254,0.72)',
+    aiRingLight: 'rgba(158,167,184,0.55)',
+    labelBgDark: 'rgba(15,18,25,0.88)',
+    labelBgLight: 'rgba(22,27,38,0.92)',
+  },
+}
 
 /** 节点半径：关系越多点越大。绘制与命中测试共用，保证点得到的就是画出来的那个 */
 function nodeRadius(degree: number): number {
@@ -380,6 +416,7 @@ function drawMap(
   view: View,
   codes: Map<string, string>,
   selectedId: string | null,
+  palette: MapPalette,
 ): void {
   const posById = new Map(positions.map((p) => [p.storyId, p]))
   const storyById = new Map(stories.map((s) => [s.id, s]))
@@ -388,12 +425,12 @@ function drawMap(
     y: y * view.scale + view.ty,
   })
 
-  /* 1. 未探索：纸白底 */
-  ctx.fillStyle = PAPER
+  /* 1. 未探索：纸面底 */
+  ctx.fillStyle = palette.paper
   ctx.fillRect(0, 0, width, height)
 
   /* 2. 纸面纹理：位置全部由散列决定，不用 Math.random */
-  ctx.fillStyle = 'rgba(10,10,10,0.055)'
+  ctx.fillStyle = palette.grain
   const step = 26
   for (let gy = 0; gy * step < height + step; gy += 1) {
     for (let gx = 0; gx * step < width + step; gx += 1) {
@@ -407,13 +444,6 @@ function drawMap(
 
   /*
    * 3. 已探索：等值线内部按密度分级上色（轮廓数据由外层 useMemo 按 positions 缓存）。
-   *
-   * 三档等值线从最外档开始叠画：外档浅、内档深，内档区域恒在外档
-   * 区域之内（同一场上更高阈值的高值区必然是低值区的子集），
-   * 叠加之后自然形成"核心最黑、边缘略浅"的层次。
-   * 所有档的路径都是真正闭合的环（见 lib/contour.ts 的定向与拼接），
-   * evenodd 填充在"外环-洞"上数学正确，旧版因断链被 closePath
-   * 直线封口切出的楔形缺口不再存在。
    */
   const outerPaths = contour.levels[0]?.paths ?? []
 
@@ -431,24 +461,24 @@ function drawMap(
       }
       ctx.closePath()
     }
-    ctx.fillStyle = BAND_FILLS[li] ?? INK
+    ctx.fillStyle = palette.bandFills[li] ?? palette.ink
     ctx.fill('evenodd')
 
     // 只有最外圈描边（已探索/未探索的分界线），档间靠颜色差本身分层
     if (li === 0) {
-      ctx.lineWidth = 1.6
-      ctx.strokeStyle = 'rgba(10,10,10,0.55)'
+      ctx.lineWidth = 1.5
+      ctx.strokeStyle = palette.outerStroke
       ctx.stroke()
     }
     ctx.restore()
   })
 
-  /* 4. 关系线：只在黑区里可见，用浅灰 */
+  /* 4. 关系线 */
   const relationEdges = relations.filter(
     (r) => posById.has(r.fromStoryId) && posById.has(r.toStoryId),
   )
   ctx.save()
-  ctx.strokeStyle = 'rgba(229,229,229,0.24)'
+  ctx.strokeStyle = palette.relationLine
   ctx.lineWidth = 1
   for (const r of relationEdges) {
     const a = posById.get(r.fromStoryId)
@@ -634,7 +664,7 @@ function drawMap(
     if (selectedId && story.id === selectedId) {
       ctx.beginPath()
       ctx.arc(pt.x, pt.y, r + 7, 0, Math.PI * 2)
-      ctx.strokeStyle = SELECT_RING
+      ctx.strokeStyle = palette.selectRing
       ctx.lineWidth = 1.6
       ctx.stroke()
     }
@@ -642,22 +672,22 @@ function drawMap(
     // 外圈光晕，让点从底色上浮起来
     ctx.beginPath()
     ctx.arc(pt.x, pt.y, r + 3.5, 0, Math.PI * 2)
-    ctx.fillStyle = dark ? 'rgba(229,229,229,0.10)' : 'rgba(10,10,10,0.08)'
+    ctx.fillStyle = dark ? palette.haloDark : palette.haloLight
     ctx.fill()
 
     ctx.beginPath()
     ctx.arc(pt.x, pt.y, r, 0, Math.PI * 2)
-    ctx.fillStyle = dark ? INK_TEXT : INK
+    ctx.fillStyle = dark ? palette.inkText : palette.ink
     ctx.fill()
     ctx.lineWidth = 1.4
-    ctx.strokeStyle = dark ? INK : PAPER
+    ctx.strokeStyle = dark ? palette.bandFills[2] : palette.paper
     ctx.stroke()
 
     // AI 生成的怪谈加一个空心环，和手写的区分开
     if (story.aiGenerated) {
       ctx.beginPath()
       ctx.arc(pt.x, pt.y, r + 4, 0, Math.PI * 2)
-      ctx.strokeStyle = dark ? 'rgba(229,229,229,0.55)' : 'rgba(10,10,10,0.45)'
+      ctx.strokeStyle = dark ? palette.aiRingDark : palette.aiRingLight
       ctx.lineWidth = 1
       ctx.stroke()
     }
@@ -670,9 +700,9 @@ function drawMap(
   for (const item of kept) {
     const box = item.box
     if (!box) continue
-    ctx.fillStyle = item.dark ? 'rgba(10,10,10,0.88)' : 'rgba(233,231,225,0.94)'
+    ctx.fillStyle = item.dark ? palette.labelBgDark : palette.labelBgLight
     ctx.fillRect(box.x, box.y, box.w, box.h)
-    ctx.fillStyle = item.dark ? INK_TEXT : PAPER_TEXT
+    ctx.fillStyle = item.dark ? palette.inkText : palette.paperText
     ctx.fillText(item.label, box.x + PAD_X, box.y + box.h / 2 + 0.5)
   }
 }
@@ -722,6 +752,8 @@ interface PanState {
 }
 
 export default function MapPage() {
+  const { theme } = useTheme()
+  const palette = MAP_PALETTES[theme]
   const [stories, setStories] = useState<Story[]>([])
   const [relations, setRelations] = useState<StoryRelation[]>([])
   const [positions, setPositions] = useState<MapPosition[]>([])
@@ -855,8 +887,8 @@ export default function MapPage() {
     if (!canvas) return
     const ctx = canvas.getContext('2d')
     if (!ctx || size.w === 0 || size.h === 0) return
-    drawMap(ctx, size.w, size.h, stories, relations, positions, contour, view, codes, selectedId)
-  }, [stories, relations, positions, contour, view, size, codes, selectedId])
+    drawMap(ctx, size.w, size.h, stories, relations, positions, contour, view, codes, selectedId, palette)
+  }, [stories, relations, positions, contour, view, size, codes, selectedId, palette])
 
   const updateView = useCallback(
     (next: View) => {
@@ -1141,23 +1173,23 @@ export default function MapPage() {
             <div className="kc-panel">
               <p className="kc-panel-h">图例 / LEGEND</p>
               <div className="kc-legend-row">
-                <span className="kc-legend-swatch" style={{ backgroundColor: '#000080' }} />
-                深蓝 = 已探索（核心，反复走过）
+                <span className="kc-legend-swatch" style={{ backgroundColor: palette.bandFills[2] }} />
+                核心区 = 已探索（反复走过）
               </div>
               <div className="kc-legend-row">
-                <span className="kc-legend-swatch" style={{ backgroundColor: '#808080' }} />
-                深灰 = 已探索（常去）
+                <span className="kc-legend-swatch" style={{ backgroundColor: palette.bandFills[1] }} />
+                高频区 = 已探索（常去）
               </div>
               <div className="kc-legend-row">
-                <span className="kc-legend-swatch" style={{ backgroundColor: '#d0d0d0' }} />
-                浅灰 = 已探索（偶尔经过）
+                <span className="kc-legend-swatch" style={{ backgroundColor: palette.bandFills[0] }} />
+                边缘区 = 已探索（偶尔经过）
               </div>
               <div className="kc-legend-row">
                 <span
                   className="kc-legend-swatch kc-legend-paper"
-                  style={{ backgroundColor: '#ffffff' }}
+                  style={{ backgroundColor: palette.paper }}
                 />
-                白色 = 未探索
+                纸面底 = 未探索
               </div>
               <div className="kc-legend-row">
                 <span className="kc-legend-dot" />

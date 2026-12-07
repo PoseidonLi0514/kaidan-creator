@@ -28,6 +28,7 @@ import RetroWindow from '../components/retro/RetroWindow'
 import StoryNodeCard from '../components/StoryNodeCard'
 import TokenRequired from '../components/TokenRequired'
 import { isDemoMode, isUnauthorizedError, repository } from '../data'
+import { useTheme, type ThemeMode } from '../features/theme/ThemeContext'
 import { computeDeterministicLayout, resolveOverlaps } from '../lib/graphLayout'
 import { storyCodes } from '../lib/storyCode'
 import {
@@ -41,19 +42,36 @@ import type { RelationEdge, StoryNode } from '../types/graph'
 
 const NODE_TYPES = { story: StoryNodeCard }
 
-/*
-  连线配色，直接取第二节的 token 值（canvas 不吃 CSS 变量，只能写字面值）：
-  - 已确认：--line #55584f
-  - AI 推测：--accent-red #813b36（虚线）
-  - 选中邻接：--text-main #d4d1c4
-  - 压暗：--line 的低透明度
-*/
-const EDGE_CONFIRMED = '#808080'
-const EDGE_AI = '#800000'
-const EDGE_ACTIVE = '#000080'
-const EDGE_DIM = 'rgba(128, 128, 128, 0.35)'
-const LABEL_FILL = '#000000'
-const LABEL_BG = '#c0c0c0'
+interface GraphPalette {
+  confirmed: string
+  ai: string
+  active: string
+  dim: string
+  labelFill: string
+  labelBg: string
+  dot: string
+}
+
+const GRAPH_PALETTES: Record<ThemeMode, GraphPalette> = {
+  day: {
+    confirmed: '#9aa3b5',
+    ai: '#c93b3b',
+    active: '#26568c',
+    dim: 'rgba(135, 144, 161, 0.25)',
+    labelFill: '#111318',
+    labelBg: '#ffffff',
+    dot: 'rgba(17, 19, 24, 0.13)',
+  },
+  night: {
+    confirmed: '#58637a',
+    ai: '#f26b6b',
+    active: '#6ea8fe',
+    dim: 'rgba(104, 114, 133, 0.24)',
+    labelFill: '#f3f5f8',
+    labelBg: '#161b26',
+    dot: 'rgba(243, 245, 248, 0.13)',
+  },
+}
 
 /*
   最小可读缩放：节点标题 12.5px × 0.72 ≈ 9px，是手机上还能认清字的下限。
@@ -79,6 +97,7 @@ function buildGraph(
   stories: Story[],
   relations: StoryRelation[],
   codes: Map<string, string>,
+  palette: GraphPalette,
 ): { nodes: StoryNode[]; edges: RelationEdge[] } {
   const validIds = new Set(stories.map((s) => s.id))
   // 只保留两端都还在的关系，避免删了怪谈之后留下悬空的线
@@ -167,14 +186,16 @@ function buildGraph(
       originIsAi: r.origin === 'ai',
     },
     style: r.status === 'ai-suggested'
-      ? { stroke: EDGE_AI, strokeDasharray: '6 4', strokeWidth: 1.4 }
-      : { stroke: EDGE_CONFIRMED, strokeWidth: 1.4 },
+      ? { stroke: palette.ai, strokeDasharray: '6 4', strokeWidth: 1.5 }
+      : { stroke: palette.confirmed, strokeWidth: 1.5 },
   }))
 
   return { nodes, edges }
 }
 
 function GraphInner() {
+  const { theme } = useTheme()
+  const palette = GRAPH_PALETTES[theme]
   const [stories, setStories] = useState<Story[]>([])
   const [relations, setRelations] = useState<StoryRelation[]>([])
   const [loading, setLoading] = useState(true)
@@ -212,9 +233,12 @@ function GraphInner() {
     }
   }, [])
 
-  /* 布局产物只在数据变化时重建，点击选中不重建 —— 否则用户拖过的位置会被打回去 */
+  /* 布局产物只在数据或主题变化时重建，点击选中不重建 —— 否则用户拖过的位置会被打回去 */
   const codes = useMemo(() => storyCodes(stories), [stories])
-  const baseGraph = useMemo(() => buildGraph(stories, relations, codes), [stories, relations, codes])
+  const baseGraph = useMemo(
+    () => buildGraph(stories, relations, codes, palette),
+    [stories, relations, codes, palette],
+  )
 
   useEffect(() => {
     setNodes(baseGraph.nodes)
@@ -367,20 +391,20 @@ function GraphInner() {
     return edges.map((e) => {
       const on = adjacency.edgeIds.has(e.id)
       const base = e.data?.isAiSuggested
-        ? { stroke: EDGE_AI, strokeDasharray: '6 4', strokeWidth: 1.4 }
-        : { stroke: EDGE_CONFIRMED, strokeWidth: 1.4 }
+        ? { stroke: palette.ai, strokeDasharray: '6 4', strokeWidth: 1.5 }
+        : { stroke: palette.confirmed, strokeWidth: 1.5 }
       return {
         ...e,
         style: on
-          ? { ...base, stroke: EDGE_ACTIVE, strokeWidth: 2 }
-          : { ...base, stroke: EDGE_DIM, strokeWidth: 1 },
+          ? { ...base, stroke: palette.active, strokeWidth: 2 }
+          : { ...base, stroke: palette.dim, strokeWidth: 1 },
         label: on ? `${e.data?.typeLabel ?? ''}` : undefined,
-        labelStyle: { fill: LABEL_FILL, fontSize: 10 },
-        labelBgStyle: { fill: LABEL_BG, opacity: 0.9 },
-        labelBgPadding: [4, 2] as [number, number],
+        labelStyle: { fill: palette.labelFill, fontSize: 10.5 },
+        labelBgStyle: { fill: palette.labelBg, opacity: 0.94 },
+        labelBgPadding: [6, 3] as [number, number],
       }
     })
-  }, [edges, adjacency])
+  }, [edges, adjacency, palette])
 
   const handleNodeClick: NodeMouseHandler<StoryNode> = useCallback(
     (_e, node) => {
@@ -486,7 +510,7 @@ function GraphInner() {
               proOptions={{ hideAttribution: false }}
               defaultEdgeOptions={{ type: 'default' }}
             >
-              <Background variant={BackgroundVariant.Dots} gap={22} size={1} color="rgba(128,128,128,0.28)" />
+              <Background variant={BackgroundVariant.Dots} gap={22} size={1} color={palette.dot} />
               <Controls showInteractive={false} className="kc-graph-controls" />
               {/*
                 曾经挂过 MiniMap，但它固定在右下角叠加，正好压在最后一张卡片上，
