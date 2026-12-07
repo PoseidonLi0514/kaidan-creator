@@ -153,14 +153,14 @@ export default function DataPage() {
         )}
 
         {/* 导出 */}
-        <div className="kc-panel" style={{ marginTop: 6 }}>
+        <div className="kc-panel" style={{ marginTop: 12 }}>
           <p className="kc-panel-h">导出全部数据 / EXPORT</p>
           <p className="kc-map-note">
             把怪谈、元素、关系和地图坐标打包成一个 JSON 文件下载。文件带版本号和导出时间，
             导入时会先校验这两项。原文原样导出，不做任何改写。
           </p>
-          <div className="kc-toolbar" style={{ marginTop: 6 }}>
-            <RetroButton onClick={() => void doExport()} disabled={busy}>
+          <div className="kc-toolbar" style={{ marginTop: 10 }}>
+            <RetroButton className="kc-btn-primary" onClick={() => void doExport()} disabled={busy}>
               导出为 JSON 文件
             </RetroButton>
             {exportDone && <span className="kc-map-note">已下载 {exportDone}</span>}
@@ -168,7 +168,7 @@ export default function DataPage() {
         </div>
 
         {/* 导入 */}
-        <div className="kc-panel" style={{ marginTop: 6 }}>
+        <div className="kc-panel" style={{ marginTop: 12 }}>
           <p className="kc-panel-h">从 JSON 文件导入 / IMPORT</p>
           <p className="kc-map-note">
             先整份校验格式和版本号，有任何一个条目不合法就整份不导。校验通过后，
@@ -233,8 +233,8 @@ export default function DataPage() {
                   地图坐标会跟着重映射；重建的记录时间戳按导入时刻记。
                 </span>
               </label>
-              <div className="kc-toolbar" style={{ marginTop: 6 }}>
-                <RetroButton onClick={() => void doImport()} disabled={importing}>
+              <div className="kc-toolbar" style={{ marginTop: 10 }}>
+                <RetroButton className="kc-btn-primary" onClick={() => void doImport()} disabled={importing}>
                   {importing ? '导入中…' : '执行导入'}
                 </RetroButton>
               </div>
@@ -259,7 +259,7 @@ export default function DataPage() {
         </div>
 
         {/* 清空 */}
-        <div className="kc-panel" style={{ marginTop: 6 }}>
+        <div className="kc-panel" style={{ marginTop: 12 }}>
           <p className="kc-panel-h" style={{ color: 'var(--accent-red)' }}>
             清空全部数据 / CLEAR
           </p>
@@ -273,8 +273,9 @@ export default function DataPage() {
             <p className="kc-map-note">已清空。如果之前导出过备份，可以用上面的导入功能恢复。</p>
           )}
           {!confirmingClear && (
-            <div className="kc-toolbar" style={{ marginTop: 6 }}>
+            <div className="kc-toolbar" style={{ marginTop: 10 }}>
               <RetroButton
+                className="kc-btn-danger"
                 onClick={() => {
                   setConfirmingClear(true)
                   setClearAck(false)
@@ -287,23 +288,31 @@ export default function DataPage() {
             </div>
           )}
           {confirmingClear && (
-            <div className="kc-panel" style={{ marginTop: 6, borderColor: 'var(--accent-red)' }}>
+            <div
+              className="kc-panel"
+              style={{
+                marginTop: 10,
+                borderColor: 'color-mix(in oklab, var(--brick) 45%, var(--hair))',
+                backgroundColor: 'color-mix(in oklab, var(--brick) 5%, var(--paper))',
+              }}
+            >
               <p className="kc-map-note" style={{ color: 'var(--text-main)' }}>
                 确认要删除全部数据吗？删除后无法从系统里找回；只有导出过的 JSON 备份能恢复内容。
               </p>
               <label
                 className="kc-map-note"
-                style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 6 }}
+                style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 8 }}
               >
                 <input
                   type="checkbox"
                   checked={clearAck}
                   onChange={(e) => setClearAck(e.target.checked)}
+                  style={{ accentColor: 'var(--brick)' }}
                 />
                 我知道这一步不可恢复
               </label>
-              <div className="kc-toolbar" style={{ marginTop: 6 }}>
-                <RetroButton onClick={() => void doClear()} disabled={!clearAck || busy}>
+              <div className="kc-toolbar" style={{ marginTop: 10 }}>
+                <RetroButton className="kc-btn-danger" onClick={() => void doClear()} disabled={!clearAck || busy}>
                   确认清空
                 </RetroButton>
                 <RetroButton onClick={() => setConfirmingClear(false)}>取消</RetroButton>

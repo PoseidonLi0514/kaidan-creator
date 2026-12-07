@@ -25,6 +25,7 @@ import {
 import { isDemoMode, repository } from '../data'
 import RetroButton from '../components/retro/RetroButton'
 import RetroInput from '../components/retro/RetroInput'
+import RetroWindow from '../components/retro/RetroWindow'
 import { useAppStore } from '../store/useAppStore'
 import { useStoryCodes } from '../lib/useStoryCodes'
 import { ELEMENT_KIND_LABEL } from '../types/domain'
@@ -304,8 +305,9 @@ export default function CreatePage() {
 
   return (
     <div className="kc-index">
-      <div className="kc-split">
-        <div className="kc-map-main">
+      <RetroWindow title="AI 创作 / CREATE">
+        <div className="kc-split">
+          <div className="kc-map-main">
           {/* 终端屏幕 */}
           <div className="kc-term-screen">
             <div className="kc-term-status">
@@ -463,11 +465,13 @@ export default function CreatePage() {
           </div>
 
           {/* 控制 */}
-          <div className="kc-toolbar" style={{ marginTop: 8 }}>
+          <div className="kc-toolbar" style={{ marginTop: 10 }}>
             {running ? (
-              <RetroButton onClick={stop}>停止</RetroButton>
+              <RetroButton className="kc-btn-danger" onClick={stop}>
+                停止
+              </RetroButton>
             ) : (
-              <RetroButton onClick={() => void start()} disabled={!canRun}>
+              <RetroButton className="kc-btn-primary" onClick={() => void start()} disabled={!canRun}>
                 开始生成
               </RetroButton>
             )}
@@ -510,7 +514,11 @@ export default function CreatePage() {
                   aria-label="保存标题"
                   style={{ flex: '1 1 12rem' }}
                 />
-                <RetroButton onClick={() => void save()} disabled={saving || Boolean(savedTo)}>
+                <RetroButton
+                  className="kc-btn-primary"
+                  onClick={() => void save()}
+                  disabled={saving || Boolean(savedTo)}
+                >
                   {savedTo ? '已保存' : saving ? '保存中…' : '保存为怪谈'}
                 </RetroButton>
               </div>
@@ -551,6 +559,7 @@ export default function CreatePage() {
           </div>
         </aside>
       </div>
+      </RetroWindow>
     </div>
   )
 }

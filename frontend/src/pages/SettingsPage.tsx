@@ -256,11 +256,11 @@ export default function SettingsPage() {
               />
             </div>
           </div>
-          <div className="kc-toolbar" style={{ marginTop: 8 }}>
-            <RetroButton onClick={onSaveToken} disabled={!tokenDraft.trim()}>
+          <div className="kc-toolbar" style={{ marginTop: 10 }}>
+            <RetroButton className="kc-btn-primary" onClick={onSaveToken} disabled={!tokenDraft.trim()}>
               保存令牌
             </RetroButton>
-            <RetroButton onClick={onClearToken} disabled={!savedToken && !tokenDraft}>
+            <RetroButton className="kc-btn-danger" onClick={onClearToken} disabled={!savedToken && !tokenDraft}>
               清除令牌
             </RetroButton>
           </div>
@@ -386,8 +386,8 @@ export default function SettingsPage() {
               </div>
             </div>
 
-            <div className="kc-toolbar" style={{ marginTop: 8 }}>
-              <RetroButton onClick={() => void save()} disabled={saving}>
+            <div className="kc-toolbar" style={{ marginTop: 12 }}>
+              <RetroButton className="kc-btn-primary" onClick={() => void save()} disabled={saving}>
                 {saving ? '保存中…' : '保存设置'}
               </RetroButton>
               <RetroButton onClick={() => void runTest()} disabled={testing || !settings.configured}>

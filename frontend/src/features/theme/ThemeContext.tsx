@@ -1,9 +1,7 @@
 import {
   type CSSProperties,
-  createContext,
   type ReactNode,
   useCallback,
-  useContext,
   useEffect,
   useId,
   useRef,
@@ -15,19 +13,10 @@ import {
   MOON_STRANDS,
   SUN_STRANDS,
 } from './delineate-strands'
-
-export type ThemeMode = 'day' | 'night'
-
-interface ThemeContextValue {
-  theme: ThemeMode
-  toggleTheme: () => void
-  setTheme: (next: ThemeMode) => void
-}
+import { ThemeContext, type ThemeMode, useTheme } from './useTheme'
 
 const STORAGE_KEY = 'kaidan-creator-theme'
 const FILM_FPS = 24
-
-const ThemeContext = createContext<ThemeContextValue | null>(null)
 
 function readInitialTheme(): ThemeMode {
   if (typeof document !== 'undefined') {
@@ -163,18 +152,6 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       {children}
     </ThemeContext.Provider>
   )
-}
-
-export function useTheme(): ThemeContextValue {
-  const ctx = useContext(ThemeContext)
-  if (!ctx) {
-    return {
-      theme: 'day',
-      toggleTheme: () => {},
-      setTheme: () => {},
-    }
-  }
-  return ctx
 }
 
 function renderStrand(strand: CrayonStrand, index: number) {

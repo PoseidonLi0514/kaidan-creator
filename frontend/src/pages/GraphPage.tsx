@@ -28,7 +28,7 @@ import RetroWindow from '../components/retro/RetroWindow'
 import StoryNodeCard from '../components/StoryNodeCard'
 import TokenRequired from '../components/TokenRequired'
 import { isDemoMode, isUnauthorizedError, repository } from '../data'
-import { useTheme, type ThemeMode } from '../features/theme/ThemeContext'
+import { useTheme, type ThemeMode } from '../features/theme/useTheme'
 import { computeDeterministicLayout, resolveOverlaps } from '../lib/graphLayout'
 import { storyCodes } from '../lib/storyCode'
 import {
