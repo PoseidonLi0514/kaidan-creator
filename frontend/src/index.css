@@ -24,12 +24,16 @@
 }
 
 @theme inline {
-  /* 标题衬线：数字用 Newsreader 细体，英文用 Saans，中文沿用思源宋体细体 */
-  --font-serif: 'Newsreader', 'Saans', 'Noto Serif SC', 'Songti SC', 'STSong', serif;
-  /* 正文无衬线：英文优先 Saans，中文沿用思源黑体 */
-  --font-sans: 'Saans', 'Noto Sans SC', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  /* 全站统一使用清晰扎实的现代无衬线字体栈（英文 Saans + 系统原生中文黑体），避免细体衬线发虚 */
+  --font-serif:
+    'Saans', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI', 'Microsoft YaHei', system-ui,
+    sans-serif;
+  --font-sans:
+    'Saans', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI', 'Microsoft YaHei', system-ui,
+    sans-serif;
   --font-en: 'Saans', system-ui, sans-serif;
-  --font-mono: 'IBM Plex Mono', 'SFMono-Regular', ui-monospace, Consolas, 'Microsoft YaHei', monospace;
+  --font-mono:
+    'Cascadia Mono', 'SFMono-Regular', Consolas, 'Microsoft YaHei UI', ui-monospace, monospace;
 
   --color-paper: var(--paper);
   --color-surface: var(--surface);

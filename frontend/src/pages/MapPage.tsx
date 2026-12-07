@@ -51,8 +51,8 @@ const FIELD_THRESHOLDS = [0.33, 0.55, 0.78]
 const NODE_RADIUS = 7
 const MIN_NODE_DIST = 96
 
-/* 标签字体：与全站 IBM Plex Mono 等宽栈一致 */
-const LABEL_FONT = "11px 'IBM Plex Mono', ui-monospace, Consolas, 'Microsoft YaHei', monospace"
+/* 标签字体：清晰可读的等宽栈 */
+const LABEL_FONT = "12px 'Cascadia Mono', Consolas, 'Microsoft YaHei UI', ui-monospace, monospace"
 
 const NARROW_WIDTH = 640
 const NARROW_LABEL_FALLBACK = 3

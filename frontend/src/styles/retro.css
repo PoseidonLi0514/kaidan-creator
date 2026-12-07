@@ -30,19 +30,19 @@
 
 body {
   font-family: var(--font-sans);
-  font-size: 14.5px;
-  line-height: 1.6;
+  font-size: 15.5px;
+  line-height: 1.65;
   color: var(--ink);
   background-color: var(--paper);
 }
 
 code {
-  padding: 1px 6px;
+  padding: 2px 6px;
   border-radius: 6px;
   border: 1px solid var(--hair);
   background-color: var(--surface);
   font-family: var(--font-mono);
-  font-size: 0.88em;
+  font-size: 0.9em;
   color: var(--ink);
 }
 
@@ -50,10 +50,10 @@ code {
 
 .kc-serif-heading {
   margin: 0;
-  font-family: var(--font-serif);
-  font-weight: 300;
-  line-height: 1.2;
-  letter-spacing: 0.04em;
+  font-family: var(--font-sans);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
   color: var(--ink);
 }
 
@@ -111,26 +111,26 @@ code {
 
 .kc-brand-en {
   font-family: var(--font-en);
-  font-size: 16px;
-  font-weight: 500;
-  letter-spacing: 0.04em;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
   color: var(--ink);
 }
 
 .kc-brand-en-sm {
-  font-size: 15px;
+  font-size: 16px;
 }
 
 .kc-brand-zh {
   font-family: var(--font-sans);
-  font-size: 15px;
-  font-weight: 400;
-  letter-spacing: 0.03em;
-  color: var(--ink-2);
+  font-size: 16px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  color: var(--ink);
 }
 
 .kc-brand-zh-sm {
-  font-size: 14px;
+  font-size: 15.5px;
 }
 
 .kc-text-action {
@@ -142,7 +142,8 @@ code {
   border: 0;
   background: none;
   font-family: var(--font-sans);
-  font-size: 14px;
+  font-size: 15px;
+  font-weight: 500;
   line-height: 1.5;
   text-decoration: none;
   cursor: pointer;
@@ -303,10 +304,10 @@ code {
   justify-content: space-between;
   gap: 8px;
   min-width: 0;
-  padding: 9px 11px;
+  padding: 10px 14px;
   border-radius: 10px;
-  font-size: 13.5px;
-  line-height: 1.35;
+  font-size: 15px;
+  line-height: 1.4;
   overflow-wrap: anywhere;
 }
 
@@ -320,7 +321,7 @@ code {
 
 .kc-nav-link-zh {
   font-family: var(--font-sans);
-  font-weight: 400;
+  font-weight: 500;
 }
 
 .kc-nav-link-en {
@@ -388,21 +389,21 @@ code {
   min-width: 0;
   border-top: 1px solid var(--hair);
   background-color: var(--paper);
-  color: var(--mute);
-  font-family: var(--font-mono);
-  font-size: 11.5px;
+  color: var(--ink-2);
+  font-family: var(--font-sans);
+  font-size: 13.5px;
 }
 
 .kc-statusbar-inner {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 18px;
-  padding: 10px clamp(16px, 2.5vw, 32px);
+  gap: 8px 20px;
+  padding: 12px clamp(16px, 2.5vw, 32px);
 }
 
 .kc-statusbar b {
-  color: var(--ink-2);
+  color: var(--ink);
   font-weight: 500;
 }
 
@@ -450,7 +451,7 @@ code {
 }
 
 .kc-window-title {
-  font-size: clamp(24px, 2.8vw, 32px);
+  font-size: clamp(24px, 2.4vw, 30px);
 }
 
 .kc-window-rule {
@@ -476,10 +477,10 @@ code {
   margin: 0 0 10px;
   padding-bottom: 8px;
   border-bottom: 1px solid var(--hair);
-  color: var(--ink-2);
+  color: var(--ink);
   font-family: var(--font-sans);
-  font-size: 13px;
-  font-weight: 500;
+  font-size: 15px;
+  font-weight: 600;
 }
 
 /* ---------- 按钮 / 输入 ---------- */
@@ -490,14 +491,14 @@ code {
   justify-content: center;
   gap: 6px;
   min-width: 0;
-  height: 38px;
-  padding: 0 15px;
+  height: 40px;
+  padding: 0 16px;
   border-radius: 10px;
   border: 1px solid var(--hair);
   background-color: var(--paper);
   color: var(--ink);
   font-family: var(--font-sans);
-  font-size: 13.5px;
+  font-size: 14.5px;
   font-weight: 500;
   line-height: 1;
   cursor: pointer;
@@ -558,24 +559,24 @@ code {
 }
 
 .kc-btn-small {
-  height: 28px;
-  padding: 0 10px;
+  height: 32px;
+  padding: 0 12px;
   border-radius: 8px;
-  font-size: 12px;
+  font-size: 13.5px;
 }
 
 .kc-input,
 .kc-field {
   box-sizing: border-box;
   min-width: 0;
-  height: 40px;
-  padding: 0 13px;
+  height: 42px;
+  padding: 0 14px;
   border-radius: 10px;
   border: 1px solid var(--hair);
   background-color: var(--surface);
   color: var(--ink);
   font-family: var(--font-sans);
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.5;
   caret-color: var(--petrol);
   outline: none;
@@ -694,26 +695,26 @@ select.kc-field {
   margin: 0;
   color: var(--ink-2);
   font-family: var(--font-sans);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
 }
 
 .kc-stat-value {
   margin: 8px 0 0;
   color: var(--ink);
-  font-family: var(--font-serif);
-  font-size: 32px;
-  font-weight: 300;
-  line-height: 1.1;
+  font-family: var(--font-sans);
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.15;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
 
 .kc-stat-note {
   margin: 6px 0 0;
-  color: var(--mute);
-  font-size: 12.5px;
-  line-height: 1.55;
+  color: var(--ink-2);
+  font-size: 13.5px;
+  line-height: 1.6;
   overflow-wrap: anywhere;
 }
 
@@ -749,10 +750,10 @@ select.kc-field {
   align-items: baseline;
   gap: 4px 12px;
   min-width: 0;
-  padding: 12px 8px;
+  padding: 13px 10px;
   border-bottom: 1px solid var(--hair);
   border-radius: 8px;
-  font-size: 14px;
+  font-size: 15px;
   transition: background-color 0.2s ease;
 }
 
@@ -767,7 +768,7 @@ select.kc-field {
 .kc-recent-no {
   color: var(--petrol);
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 13.5px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
@@ -787,16 +788,16 @@ select.kc-field {
 
 .kc-recent-meta {
   margin-left: auto;
-  color: var(--mute);
+  color: var(--ink-2);
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
 
 .kc-empty {
   margin: 0;
-  color: var(--mute);
-  font-size: 14px;
+  color: var(--ink-2);
+  font-size: 15px;
 }
 
 /* ---------- 空态引导块 ---------- */
@@ -817,10 +818,9 @@ select.kc-field {
 .kc-empty-block-h {
   margin: 0;
   color: var(--ink);
-  font-family: var(--font-serif);
-  font-size: 18px;
-  font-weight: 400;
-  letter-spacing: 0.03em;
+  font-family: var(--font-sans);
+  font-size: 17px;
+  font-weight: 600;
 }
 
 .kc-empty-block-act {
@@ -877,15 +877,14 @@ select.kc-field {
 .kc-dir-head {
   padding: 0 10px 10px;
   border-bottom: 1px solid var(--hair);
-  color: var(--mute);
-  font-family: var(--font-mono);
-  font-size: 11px;
+  color: var(--ink-2);
+  font-family: var(--font-sans);
+  font-size: 13px;
   font-weight: 500;
-  letter-spacing: 0.08em;
 }
 
 .kc-dir-row {
-  padding: 12px 10px;
+  padding: 13px 10px;
   border-bottom: 1px solid var(--hair);
   border-radius: 8px;
   transition: background-color 0.2s ease;
@@ -900,10 +899,10 @@ select.kc-field {
 }
 
 .kc-dir-no {
-  flex: 0 0 5.2rem;
+  flex: 0 0 5.6rem;
   color: var(--petrol);
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 13.5px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
@@ -912,7 +911,7 @@ select.kc-field {
   flex: 1 1 14rem;
   min-width: 0;
   color: var(--ink);
-  font-size: 14.5px;
+  font-size: 15.5px;
   font-weight: 500;
   overflow-wrap: anywhere;
 }
@@ -922,23 +921,23 @@ select.kc-field {
 .kc-dir-time,
 .kc-dir-status {
   flex: 0 0 auto;
-  color: var(--mute);
+  color: var(--ink-2);
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 13.5px;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 
 .kc-dir-size {
-  flex-basis: 4.8rem;
+  flex-basis: 5.2rem;
 }
 
 .kc-dir-time {
-  flex-basis: 10.2rem;
+  flex-basis: 11rem;
 }
 
 .kc-dir-status {
-  flex-basis: 5.6rem;
+  flex-basis: 6rem;
 }
 
 .kc-dir-note {
@@ -947,9 +946,9 @@ select.kc-field {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  margin-top: 2px;
+  margin-top: 3px;
   color: var(--ink-2);
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.65;
   overflow-wrap: anywhere;
 }
@@ -974,13 +973,13 @@ select.kc-field {
 .kc-tag {
   display: inline-flex;
   align-items: center;
-  padding: 2px 8px;
+  padding: 2px 9px;
   border-radius: 999px;
   border: 1px solid var(--hair);
   background-color: var(--surface);
   color: var(--ink-2);
-  font-family: var(--font-mono);
-  font-size: 11px;
+  font-family: var(--font-sans);
+  font-size: 12.5px;
   line-height: 1.45;
   white-space: nowrap;
 }
@@ -999,14 +998,14 @@ select.kc-field {
   gap: 8px;
   width: 100%;
   min-width: 0;
-  padding: 12px 4px;
+  padding: 13px 4px;
   background: none;
   border: none;
   border-bottom: 1px solid var(--hair);
   color: var(--ink);
   font-family: var(--font-sans);
-  font-size: 14.5px;
-  font-weight: 500;
+  font-size: 15.5px;
+  font-weight: 600;
   text-align: left;
   cursor: pointer;
   transition: color 0.2s ease;
@@ -1017,22 +1016,22 @@ select.kc-field {
 }
 
 .kc-fold-glyph {
-  color: var(--mute);
+  color: var(--ink-2);
   width: 1em;
   flex: none;
 }
 
 .kc-fold-hint {
   margin-left: auto;
-  color: var(--mute);
-  font-family: var(--font-mono);
-  font-size: 11.5px;
+  color: var(--ink-2);
+  font-family: var(--font-sans);
+  font-size: 13px;
   font-weight: 400;
   white-space: nowrap;
 }
 
 .kc-fold-body {
-  padding: 14px 4px 6px;
+  padding: 16px 4px 8px;
 }
 
 /* 详情页正文：舒适的阅读排版 */
@@ -1041,9 +1040,8 @@ select.kc-field {
   max-width: 72ch;
   color: var(--ink);
   font-family: var(--font-sans);
-  font-size: 15.5px;
-  line-height: 1.95;
-  letter-spacing: 0.01em;
+  font-size: 16px;
+  line-height: 1.9;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -1171,7 +1169,7 @@ select.kc-field {
   border: 1px solid var(--hair);
   color: var(--ink);
   font-family: var(--font-mono);
-  font-size: 13.5px;
+  font-size: 14.5px;
   line-height: 1.8;
 }
 
@@ -1183,8 +1181,8 @@ select.kc-field {
   padding-bottom: 10px;
   margin-bottom: 12px;
   border-bottom: 1px solid var(--hair);
-  color: var(--mute);
-  font-size: 12px;
+  color: var(--ink-2);
+  font-size: 13px;
 }
 
 .kc-term-code {
@@ -1271,17 +1269,17 @@ select.kc-field {
   margin: 0 0 3px;
   color: var(--petrol);
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 500;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.04em;
 }
 
 .kc-story-node-title {
   margin: 0;
   color: var(--ink);
   font-family: var(--font-sans);
-  font-size: 13px;
-  font-weight: 500;
+  font-size: 14.5px;
+  font-weight: 600;
   line-height: 1.4;
   overflow: hidden;
   display: -webkit-box;
@@ -1296,9 +1294,9 @@ select.kc-field {
   flex-wrap: wrap;
   align-items: center;
   gap: 4px;
-  color: var(--mute);
-  font-family: var(--font-mono);
-  font-size: 10.5px;
+  color: var(--ink-2);
+  font-family: var(--font-sans);
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -1354,6 +1352,21 @@ select.kc-field {
   min-width: 0;
 }
 
+/* 侧栏中的统计卡片用 2×2 紧凑排布，避免拉得过长 */
+.kc-map-side .kc-index-stats {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.kc-map-side .kc-stat {
+  padding: 13px 14px;
+}
+
+.kc-map-side .kc-stat-value {
+  font-size: 24px;
+  margin-top: 6px;
+}
+
 /* 画布外框：跟随纸面双色主题 */
 .kc-map-viewport {
   position: relative;
@@ -1373,27 +1386,28 @@ select.kc-field {
 }
 
 .kc-map-hint {
-  color: var(--mute);
+  color: var(--ink-2);
   font-family: var(--font-sans);
-  font-size: 12.5px;
+  font-size: 14px;
 }
 
 /* 坐标说明条 */
 .kc-map-meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 16px;
-  padding: 9px 12px;
+  gap: 6px 18px;
+  padding: 10px 14px;
   border-radius: 10px;
   background-color: var(--surface);
   border: 1px solid var(--hair);
-  color: var(--mute);
-  font-family: var(--font-mono);
-  font-size: 11.5px;
+  color: var(--ink-2);
+  font-family: var(--font-sans);
+  font-size: 13.5px;
 }
 
 .kc-map-meta b {
   color: var(--ink);
+  font-family: var(--font-mono);
   font-weight: 500;
 }
 
@@ -1401,18 +1415,18 @@ select.kc-field {
 .kc-legend-row {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 10px;
   min-width: 0;
   color: var(--ink-2);
-  font-size: 12.5px;
-  line-height: 1.9;
+  font-size: 14px;
+  line-height: 1.85;
   overflow-wrap: anywhere;
 }
 
 .kc-legend-swatch {
   flex: none;
-  width: 13px;
-  height: 13px;
+  width: 14px;
+  height: 14px;
   border-radius: 4px;
   border: 1px solid var(--hair-strong);
 }
@@ -1423,8 +1437,8 @@ select.kc-field {
 
 .kc-legend-dot {
   flex: none;
-  width: 10px;
-  height: 10px;
+  width: 11px;
+  height: 11px;
   border-radius: 50%;
   background-color: var(--ink);
 }
@@ -1442,7 +1456,7 @@ select.kc-field {
   background-color: var(--paper);
   color: var(--petrol);
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 12px;
 }
 
 /* 选中节点的详情 */
@@ -1450,17 +1464,17 @@ select.kc-field {
   margin: 0;
   color: var(--petrol);
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 13.5px;
   font-weight: 500;
 }
 
 .kc-node-title {
   margin: 4px 0 8px;
   color: var(--ink);
-  font-family: var(--font-serif);
-  font-size: 18px;
-  font-weight: 400;
-  line-height: 1.35;
+  font-family: var(--font-sans);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.4;
   overflow-wrap: anywhere;
 }
 
@@ -1468,10 +1482,10 @@ select.kc-field {
   margin: 0 0 10px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  color: var(--mute);
-  font-family: var(--font-mono);
-  font-size: 12px;
+  gap: 5px;
+  color: var(--ink-2);
+  font-family: var(--font-sans);
+  font-size: 14px;
 }
 
 .kc-node-meta > div {
@@ -1482,7 +1496,7 @@ select.kc-field {
 .kc-node-meta dt {
   width: 3.5em;
   flex: none;
-  color: var(--mute);
+  color: var(--ink-2);
 }
 
 .kc-node-meta dd {
@@ -1493,7 +1507,7 @@ select.kc-field {
 .kc-map-note {
   margin: 0 0 6px;
   color: var(--ink-2);
-  font-size: 13px;
+  font-size: 14.5px;
   line-height: 1.7;
   overflow-wrap: anywhere;
 }
@@ -1509,7 +1523,7 @@ select.kc-field {
   border: 0;
   color: var(--petrol);
   font-family: var(--font-sans);
-  font-size: 13.5px;
+  font-size: 14.5px;
   font-weight: 500;
   text-decoration: none;
   cursor: pointer;
@@ -1536,12 +1550,12 @@ select.kc-field {
 
 /* 模式横幅（支持 Day / Night 双主题） */
 .kc-mode-banner {
-  padding: 13px 16px;
+  padding: 14px 18px;
   border-radius: 12px;
   border: 1px solid var(--hair);
   background-color: var(--surface);
   color: var(--ink-2);
-  font-size: 13px;
+  font-size: 14.5px;
   line-height: 1.65;
 }
 
@@ -1553,15 +1567,14 @@ select.kc-field {
 .kc-mode-badge {
   display: inline-flex;
   align-items: center;
-  padding: 2px 8px;
+  padding: 2px 9px;
   border-radius: 999px;
   border: 1px solid color-mix(in oklab, var(--c-ochre) 55%, transparent);
   background-color: color-mix(in oklab, var(--c-ochre) 16%, transparent);
   color: var(--ink);
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  font-weight: 500;
-  letter-spacing: 0.08em;
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 600;
 }
 
 /* 首次进入的生长动画 */
