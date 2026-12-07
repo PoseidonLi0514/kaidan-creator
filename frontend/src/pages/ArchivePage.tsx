@@ -69,7 +69,7 @@ export default function ArchivePage() {
 
   return (
     <div className="kc-index">
-      <RetroWindow title="档案馆 / ARCHIVE">
+      <RetroWindow title="档案馆">
         {/* 检索与筛选 */}
         <div className="kc-toolbar" style={{ marginBottom: 16 }}>
           <RetroInput
@@ -107,7 +107,7 @@ export default function ArchivePage() {
         */}
         {!loading && stories.length === 0 && !error && (
           <div className="kc-empty-block">
-            <p className="kc-empty-block-h">导入第一则怪谈 / FIRST RECORD</p>
+            <p className="kc-empty-block-h">导入第一则怪谈</p>
             <p className="kc-empty">档案还是空的。</p>
             <p className="kc-stat-note">
               放一篇 .txt 或 .md 进来，刷新页面后它仍然在。

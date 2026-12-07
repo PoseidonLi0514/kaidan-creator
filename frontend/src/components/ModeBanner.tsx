@@ -15,7 +15,7 @@ export default function ModeBanner({ compact = false }: { compact?: boolean }) {
   return (
     <div className="kc-mode-banner kc-mode-banner-demo">
       <div className="flex flex-wrap items-center gap-2.5">
-        <span className="kc-mode-badge">DEMO · 演示模式</span>
+        <span className="kc-mode-badge">演示模式</span>
         <span style={{ color: 'var(--ink)' }}>数据只存在这台浏览器的 IndexedDB 里</span>
       </div>
       {!compact && (

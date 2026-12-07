@@ -97,7 +97,7 @@ export default function AiPanel({ story }: Props) {
     <section className="kc-panel" style={{ marginTop: 10 }}>
       <div className="kc-toolbar" style={{ justifyContent: 'space-between' }}>
         <h2 className="kc-panel-h" style={{ margin: 0, borderBottom: 'none', padding: 0 }}>
-          AI 解析 / ANALYZE
+          AI 解析
         </h2>
         <span className="kc-stat-note">{statusLine}</span>
       </div>

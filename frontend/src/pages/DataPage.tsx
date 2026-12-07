@@ -135,7 +135,7 @@ export default function DataPage() {
 
   return (
     <div className="kc-index">
-      <RetroWindow title="数据管理 / DATA">
+      <RetroWindow title="数据管理">
         <nav className="kc-stat-note">
           <Link to="/" className="kc-link">
             ← 首页
@@ -154,7 +154,7 @@ export default function DataPage() {
 
         {/* 导出 */}
         <div className="kc-panel" style={{ marginTop: 12 }}>
-          <p className="kc-panel-h">导出全部数据 / EXPORT</p>
+          <p className="kc-panel-h">导出全部数据</p>
           <p className="kc-map-note">
             把怪谈、元素、关系和地图坐标打包成一个 JSON 文件下载。文件带版本号和导出时间，
             导入时会先校验这两项。原文原样导出，不做任何改写。
@@ -169,7 +169,7 @@ export default function DataPage() {
 
         {/* 导入 */}
         <div className="kc-panel" style={{ marginTop: 12 }}>
-          <p className="kc-panel-h">从 JSON 文件导入 / IMPORT</p>
+          <p className="kc-panel-h">从 JSON 文件导入</p>
           <p className="kc-map-note">
             先整份校验格式和版本号，有任何一个条目不合法就整份不导。校验通过后，
             如果本机已有同 id 的记录，由你决定覆盖还是跳过。
@@ -261,7 +261,7 @@ export default function DataPage() {
         {/* 清空 */}
         <div className="kc-panel" style={{ marginTop: 12 }}>
           <p className="kc-panel-h" style={{ color: 'var(--accent-red)' }}>
-            清空全部数据 / CLEAR
+            清空全部数据
           </p>
           <p className="kc-map-note">
             删除所有怪谈（元素和关系随之删除）以及地图坐标。这一步不可撤销。

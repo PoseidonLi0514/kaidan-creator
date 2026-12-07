@@ -114,7 +114,7 @@ export default function StoryDetailPage() {
   if (error) {
     return (
       <div className="kc-index">
-        <RetroWindow title="档案详情 / RECORD">
+        <RetroWindow title="档案详情">
           {errorNeedsToken ? (
             <TokenRequired where="这则档案" />
           ) : (
@@ -231,7 +231,7 @@ export default function StoryDetailPage() {
         {/* 原文：默认展开 */}
         <FoldSection
           id="body"
-          title="原文 / BODY"
+          title="原文"
           hint="原文保存，未被改写"
           defaultOpen
         >
@@ -241,8 +241,8 @@ export default function StoryDetailPage() {
         {/* 元素 */}
         <FoldSection
           id="elements"
-          title="AI 元素 / ELEMENTS"
-          hint={isDemoMode ? '手动录入 · 演示模式无 AI 解析' : '可手动录入或由 AI 解析写入'}
+          title="元素"
+          hint={isDemoMode ? '手动录入' : '手动录入或 AI 解析'}
         >
           {elements.length === 0 ? (
             <p className="kc-empty">
@@ -366,7 +366,7 @@ export default function StoryDetailPage() {
         </FoldSection>
 
         {/* 关系 */}
-        <FoldSection id="relations" title="关系 / RELATIONS" hint="已确认与 AI 推测分开标注">
+        <FoldSection id="relations" title="关系" hint="已确认与 AI 推测分开标注">
           {relations.length === 0 ? (
             <p className="kc-empty">还没有建立关系。</p>
           ) : (

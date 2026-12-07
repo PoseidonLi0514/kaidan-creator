@@ -445,7 +445,7 @@ function GraphInner() {
   if (stories.length === 0) {
     return (
       <div className="kc-index">
-        <RetroWindow title="关系图谱 / RELATION GRAPH">
+        <RetroWindow title="关系图谱">
           <p className="kc-panel">
             还没有怪谈。先去档案馆导入一两篇，再回来看它们之间的关系。
           </p>
@@ -460,7 +460,7 @@ function GraphInner() {
   return (
     <div className="kc-index">
       <div className="kc-split kc-split-wide">
-        <RetroWindow title="关系图谱 / RELATION GRAPH">
+        <RetroWindow title="关系图谱">
           <div className="kc-map-meta" style={{ marginBottom: 6 }}>
             <span>
               节点 <b>{stories.length}</b>
@@ -524,7 +524,7 @@ function GraphInner() {
         <aside className="kc-map-side">
           {!selectedNode && !selectedEdge && (
             <div className="kc-panel">
-              <p className="kc-panel-h">看图建议 / HINTS</p>
+              <p className="kc-panel-h">看图建议</p>
               <p className="kc-map-note">
                 · 节点越靠在一起，说明它们共享的元素越多
                 <br />· 虚线是 AI 推测出来的关系，还没有人确认过
@@ -535,7 +535,7 @@ function GraphInner() {
 
           {selectedNode && (
             <div className="kc-panel">
-              <p className="kc-panel-h">怪谈 / NODE</p>
+              <p className="kc-panel-h">怪谈</p>
               <p className="kc-node-code">{codes.get(selectedNode.id)}</p>
               <p className="kc-node-title">{selectedNode.title}</p>
               <dl className="kc-node-meta">
@@ -566,7 +566,7 @@ function GraphInner() {
 
           {selectedEdge && (
             <div className="kc-panel">
-              <p className="kc-panel-h">关系 / EDGE</p>
+              <p className="kc-panel-h">关系</p>
               <p className="kc-node-title">
                 {edgeStory(selectedEdge.fromStoryId)?.title ?? '（已删除）'}
                 <span className="kc-dir-no" style={{ flex: 'none', margin: '0 6px' }}>
@@ -599,7 +599,7 @@ function GraphInner() {
           )}
 
           <div className="kc-panel">
-            <p className="kc-panel-h">说明 / NOTES</p>
+            <p className="kc-panel-h">说明</p>
             <p className="kc-map-note">
               图谱只读取数据，不改数据。
               {isDemoMode

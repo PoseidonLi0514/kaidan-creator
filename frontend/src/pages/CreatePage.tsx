@@ -44,14 +44,6 @@ const MODE_HINT: Record<GenerateMode, string> = {
   element: '只给你挑的元素，其他全部新写。',
 }
 
-/** 四种方式的编号，终端里当命令号用 */
-const MODE_INDEX: Record<GenerateMode, string> = {
-  single: '01',
-  fusion: '02',
-  random: '03',
-  element: '04',
-}
-
 interface StatusLine {
   code: string
   text: string
@@ -305,7 +297,7 @@ export default function CreatePage() {
 
   return (
     <div className="kc-index">
-      <RetroWindow title="AI 创作 / CREATE">
+      <RetroWindow title="AI 创作">
         <div className="kc-split">
           <div className="kc-map-main">
           {/* 终端屏幕 */}
@@ -352,9 +344,9 @@ export default function CreatePage() {
             )}
           </div>
 
-          {/* 方式选择：当成终端命令 */}
+          {/* 方式选择 */}
           <div className="kc-panel" style={{ marginTop: 8 }}>
-            <p className="kc-panel-h">方式 / MODE</p>
+            <p className="kc-panel-h">创作方式</p>
             <div className="kc-toolbar">
               {(Object.keys(MODE_LABEL) as GenerateMode[]).map((m) => (
                 <RetroButton
@@ -366,7 +358,7 @@ export default function CreatePage() {
                     setPickedElements([])
                   }}
                 >
-                  {MODE_INDEX[m]} {MODE_LABEL[m]}
+                  {MODE_LABEL[m]}
                 </RetroButton>
               ))}
             </div>
@@ -377,7 +369,7 @@ export default function CreatePage() {
           {(mode === 'single' || mode === 'fusion') && (
             <div className="kc-panel" style={{ marginTop: 8 }}>
               <p className="kc-panel-h">
-                选怪谈 / SOURCE（{mode === 'single' ? '选 1 篇' : '选 2-6 篇'}，已选{' '}
+                选择怪谈（{mode === 'single' ? '选 1 篇' : '选 2-6 篇'}，已选{' '}
                 {selectedStoryIds.length}）
               </p>
               {stories.length === 0 ? (
@@ -423,7 +415,7 @@ export default function CreatePage() {
 
           {mode === 'element' && (
             <div className="kc-panel" style={{ marginTop: 8 }}>
-              <p className="kc-panel-h">选元素 / ELEMENT（1-12 个，已选 {selectedElementIds.length}）</p>
+              <p className="kc-panel-h">选择元素（1-12 个，已选 {selectedElementIds.length}）</p>
               {allElements.length === 0 ? (
                 <p className="kc-map-note">
                   还没有元素。先打开一篇怪谈登记元素，或用 AI 解析生成。
@@ -451,7 +443,7 @@ export default function CreatePage() {
 
           {/* 附加要求 */}
           <div className="kc-panel" style={{ marginTop: 8 }}>
-            <p className="kc-panel-h">附加要求 / INSTRUCTION（可选）</p>
+            <p className="kc-panel-h">附加要求（可选）</p>
             <div className="kc-term-prompt">
               <span className="kc-term-prompt-mark">&gt;</span>
               <RetroInput
@@ -502,7 +494,7 @@ export default function CreatePage() {
           {/* 保存 */}
           {!running && output.trim().length > 0 && (
             <div className="kc-panel" style={{ marginTop: 8 }}>
-              <p className="kc-panel-h">保存 / SAVE</p>
+              <p className="kc-panel-h">保存</p>
               <p className="kc-map-note">
                 保存后会进档案馆，带「AI 生成」徽标；与来源怪谈自动建立「衍生」关系。
               </p>
@@ -542,15 +534,15 @@ export default function CreatePage() {
         {/* 侧栏：说明 */}
         <aside className="kc-map-side">
           <div className="kc-panel">
-            <p className="kc-panel-h">终端说明 / NOTES</p>
+            <p className="kc-panel-h">说明</p>
             <p className="kc-map-note">
-              · 左边是终端，生成结果按行打出来，接收中末尾有光标。
+              · 生成结果会实时流式输出在左侧面板。
               <br />· 状态码来自真实响应：200 连接成功、201 已保存、503 未配置密钥或未连接后端。
-              <br />· 没接后端时不产出任何文本，也不给假的成功提示。
+              <br />· 未连接后端时不产出任何文本，也不伪造成功提示。
             </p>
           </div>
           <div className="kc-panel">
-            <p className="kc-panel-h">当前状态 / STATE</p>
+            <p className="kc-panel-h">当前状态</p>
             <p className="kc-map-note">
               后端 {backendReady ? '已连接' : '未连接'} · 密钥 {configured ? '已配置' : '未配置'}
               <br />

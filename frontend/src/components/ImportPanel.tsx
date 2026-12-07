@@ -104,7 +104,7 @@ export default function ImportPanel({ onImported, label = '导入怪谈' }: Prop
       <div className="flex items-start justify-between gap-4">
         <div>
           <h2 className="kc-panel-h" style={{ margin: 0, borderBottom: 'none', padding: 0 }}>
-            导入怪谈 / IMPORT
+            导入怪谈
           </h2>
           <p className="kc-stat-note">
             支持 .txt 与 .md。原文会完整保留，不做改写。

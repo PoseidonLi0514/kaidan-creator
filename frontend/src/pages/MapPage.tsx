@@ -1060,7 +1060,7 @@ export default function MapPage() {
 
   return (
     <div className="kc-index">
-      <RetroWindow title="探索地图 / EXPLORATION">
+      <RetroWindow title="探索地图">
         <div className="kc-map-layout">
           {/*
             地图这一列必须 min-w-0。
@@ -1107,13 +1107,12 @@ export default function MapPage() {
               <span>
                 缩放 <b>{view.scale.toFixed(2)}×</b>
               </span>
-              <span>刷新前后应当完全一致</span>
             </div>
           </div>
 
           <aside className="kc-map-side">
             <div className="kc-panel">
-              <p className="kc-panel-h">选中节点 / SELECTED</p>
+              <p className="kc-panel-h">选中节点</p>
               {selected ? (
                 <>
                   <p className="kc-node-code">{codes.get(selected.id)}</p>
@@ -1149,29 +1148,29 @@ export default function MapPage() {
 
             <div className="kc-index-stats">
               <div className="kc-stat">
-                <p className="kc-stat-label">已探索 / EXPLORED</p>
+                <p className="kc-stat-label">已探索</p>
                 <p className="kc-stat-value">{stories.length}</p>
                 <p className="kc-stat-note">则怪谈已落坐标</p>
               </div>
               <div className="kc-stat">
-                <p className="kc-stat-label">关系 / RELATIONS</p>
+                <p className="kc-stat-label">关系</p>
                 <p className="kc-stat-value">{relations.length}</p>
                 <p className="kc-stat-note">条连线</p>
               </div>
               <div className="kc-stat">
-                <p className="kc-stat-label">AI 创作 / AI</p>
+                <p className="kc-stat-label">AI 创作</p>
                 <p className="kc-stat-value">{aiCount}</p>
                 <p className="kc-stat-note">篇带空心环</p>
               </div>
               <div className="kc-stat">
-                <p className="kc-stat-label">未连线 / ISOLATED</p>
+                <p className="kc-stat-label">未连线</p>
                 <p className="kc-stat-value">{isolated}</p>
                 <p className="kc-stat-note">篇没有连边</p>
               </div>
             </div>
 
             <div className="kc-panel">
-              <p className="kc-panel-h">图例 / LEGEND</p>
+              <p className="kc-panel-h">图例</p>
               <div className="kc-legend-row">
                 <span className="kc-legend-swatch" style={{ backgroundColor: palette.bandFills[2] }} />
                 核心区 = 已探索（反复走过）
@@ -1211,7 +1210,7 @@ export default function MapPage() {
               首次补位的数量改在验证文档里记录，不进画面。
             */}
             <div className="kc-panel">
-              <p className="kc-panel-h">坐标说明 / NOTES</p>
+              <p className="kc-panel-h">说明</p>
               <p className="kc-map-note">
                 坐标存在数据层里（{repository.mapStorageNote()}）。地图只读取怪谈，不改它们。
                 同一批怪谈，坐标算一次就固定下来，之后每次进来都是同一张图。

@@ -20,7 +20,7 @@ export default function TokenRequired({ where, detail, link = true }: Props) {
       }}
     >
       <p className="kc-panel-h" style={{ color: 'var(--brick)' }}>
-        需要访问令牌 / ACCESS TOKEN
+        需要访问令牌
       </p>
       <p className="kc-map-note">
         {where ? `${where}读不到数据：` : ''}后端开了接口鉴权，这个标签页还没有可用的令牌。

@@ -175,9 +175,9 @@ export default function SettingsPage() {
   if (isDemoMode) {
     return (
       <div className="kc-index">
-        <RetroWindow title="模型设置 / MODEL SETTINGS">
+        <RetroWindow title="模型设置">
           <div className="kc-panel">
-            <p className="kc-panel-h">演示模式 / DEMO</p>
+            <p className="kc-panel-h">演示模式</p>
             <p className="kc-map-note">
               演示模式没有后端，也就没有 AI 配置可改。把 VITE_DATA_MODE 换成 backend 并启动后端后再来。
             </p>
@@ -192,7 +192,7 @@ export default function SettingsPage() {
 
   return (
     <div className="kc-index">
-      <RetroWindow title="模型设置 / MODEL SETTINGS">
+      <RetroWindow title="模型设置">
         <nav className="kc-stat-note">
           <Link to="/" className="kc-link">
             ← 首页
@@ -201,7 +201,7 @@ export default function SettingsPage() {
 
         {/* 数据源 */}
         <div className="kc-panel" style={{ marginTop: 6 }}>
-          <p className="kc-panel-h">数据源 / DATA SOURCE</p>
+          <p className="kc-panel-h">数据源</p>
           <dl className="kc-node-meta">
             <div>
               <dt>模式</dt>
@@ -228,7 +228,7 @@ export default function SettingsPage() {
           没填令牌时后面的请求全都 401，这个区块要是也藏在 settings 里面，就没人能填了。
         */}
         <div className="kc-panel" style={{ marginTop: 6 }}>
-          <p className="kc-panel-h">访问令牌 / ACCESS TOKEN</p>
+          <p className="kc-panel-h">访问令牌</p>
           <p className="kc-toolbar" style={{ justifyContent: 'space-between' }}>
             <span className="kc-map-note">
               {savedToken ? maskApiToken(savedToken) : '当前标签页没有令牌'}
@@ -280,7 +280,7 @@ export default function SettingsPage() {
 
         {/* 密钥状态 */}
         <div className="kc-panel" style={{ marginTop: 6 }}>
-          <p className="kc-panel-h">密钥 / API KEY</p>
+          <p className="kc-panel-h">密钥</p>
           <p className="kc-toolbar" style={{ justifyContent: 'space-between' }}>
             <span className="kc-map-note">来源：{settings?.keySource ?? '—'}。</span>
             <span className={settings?.configured ? 'kc-tag kc-tag-accent' : 'kc-tag'}>
@@ -315,7 +315,7 @@ export default function SettingsPage() {
         {/* AI 配置 */}
         {settings && (
           <div className="kc-panel" style={{ marginTop: 6 }}>
-            <p className="kc-panel-h">AI 配置 / MODEL</p>
+            <p className="kc-panel-h">AI 配置</p>
             <div className="kc-dir" style={{ gap: 6 }}>
               <div className="kc-dir-row" style={{ borderBottom: 'none', padding: '0' }}>
                 <span className="kc-dir-no" style={{ flex: '0 0 9rem' }}>
@@ -400,7 +400,7 @@ export default function SettingsPage() {
 
         {testResult && (
           <div className="kc-panel" style={{ marginTop: 6 }}>
-            <p className="kc-panel-h">连接测试 / TEST</p>
+            <p className="kc-panel-h">连接测试</p>
             <p className="kc-map-note" style={{ color: 'var(--text-main)' }}>
               {testResult.ok ? '连接正常' : '连接失败'}：{testResult.message}
             </p>
@@ -412,7 +412,7 @@ export default function SettingsPage() {
 
         {/* 配置密钥的步骤 */}
         <div className="kc-panel" style={{ marginTop: 6 }}>
-          <p className="kc-panel-h">配置密钥的步骤 / SETUP</p>
+          <p className="kc-panel-h">配置密钥的步骤</p>
           <p className="kc-map-note">
             1. 在 <code>backend/.env</code> 里写 <code>OPENAI_API_KEY=你的密钥</code>（照
             <code>.env.example</code> 抄）。

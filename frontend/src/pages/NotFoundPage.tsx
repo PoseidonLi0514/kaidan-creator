@@ -3,7 +3,6 @@ import { HairlineRule, SerifHeading, TextAction } from '../components/editorial/
 export default function NotFoundPage() {
   return (
     <section className="kc-window" style={{ maxWidth: 520, margin: '48px auto' }}>
-      <p className="kc-window-eyebrow">404 · NOT FOUND</p>
       <SerifHeading as="h1" className="kc-window-title">
         这里什么都没有
       </SerifHeading>

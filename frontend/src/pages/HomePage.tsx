@@ -87,10 +87,10 @@ export default function HomePage() {
 
   return (
     <div className="kc-index">
-      <RetroWindow title="档案索引 / ARCHIVE INDEX">
+      <RetroWindow title="档案索引">
         <div className="kc-index-stats">
           <div className="kc-stat">
-            <p className="kc-stat-label">收录数 / RECORDS</p>
+            <p className="kc-stat-label">收录数</p>
             <p className="kc-stat-value">{stories.length}</p>
             <p className="kc-stat-note">
               {filterActive ? '当前带筛选条件，计数为筛选结果' : '则怪谈已入库'}
@@ -98,21 +98,20 @@ export default function HomePage() {
           </div>
 
           <div className="kc-stat">
-            <p className="kc-stat-label">探索区数 / EXPLORED</p>
+            <p className="kc-stat-label">探索区数</p>
             <p className="kc-stat-value">{positionCount === null ? '—' : positionCount}</p>
             <p className="kc-stat-note">
               {positionError
                 ? '坐标读取失败'
                 : positionCount === 0
-                  ? '还没有坐标，进探索地图后生成'
+                  ? '进入探索地图后生成坐标'
                   : '已落坐标的怪谈'}
             </p>
           </div>
 
           <div className="kc-stat">
-            <p className="kc-stat-label">系统时间 / CLOCK</p>
+            <p className="kc-stat-label">载入时刻</p>
             <p className="kc-stat-value">{formatClock(loadedAt)}</p>
-            <p className="kc-stat-note">本次载入时刻，静态不跳动</p>
           </div>
         </div>
 
@@ -129,7 +128,7 @@ export default function HomePage() {
         </form>
       </RetroWindow>
 
-      <RetroWindow title="最近记录 / RECENT">
+      <RetroWindow title="最近记录">
         {error && <p className="kc-empty">读取失败：{error}</p>}
         {!error && loading && stories.length === 0 && <p className="kc-empty">读取中…</p>}
         {/*
@@ -139,7 +138,7 @@ export default function HomePage() {
         */}
         {!error && !loading && recent.length === 0 && (
           <div className="kc-empty-block">
-            <p className="kc-empty-block-h">导入第一则怪谈 / FIRST RECORD</p>
+            <p className="kc-empty-block-h">导入第一则怪谈</p>
             <p className="kc-empty">档案还是空的。</p>
             <p className="kc-stat-note">
               放一篇 .txt 或 .md 进来，它会成为档案里的第一则，也会出现在探索地图上。
