@@ -1,78 +1,597 @@
 @import 'tailwindcss';
 
+@custom-variant dark (&:is(.dark *));
+
+/* 英文字体：复刻自 xdsec-sso 的 Saans */
+@font-face {
+  font-family: 'Saans';
+  src: url('/kaidan-creator/fonts/Saans-Medium.woff2') format('woff2');
+  font-weight: 300 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@property --paper {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #ffffff;
+}
+
+@property --ink {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #111318;
+}
+
+@theme inline {
+  /* 标题衬线：数字用 Newsreader 细体，英文用 Saans，中文沿用思源宋体细体 */
+  --font-serif: 'Newsreader', 'Saans', 'Noto Serif SC', 'Songti SC', 'STSong', serif;
+  /* 正文无衬线：英文优先 Saans，中文沿用思源黑体 */
+  --font-sans: 'Saans', 'Noto Sans SC', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  --font-en: 'Saans', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', 'SFMono-Regular', ui-monospace, Consolas, 'Microsoft YaHei', monospace;
+
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-mute: var(--mute);
+  --color-hair: var(--hair);
+  --color-hair-strong: var(--hair-strong);
+  --color-petrol: var(--petrol);
+  --color-pine: var(--pine);
+  --color-brick: var(--brick);
+
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-soft: cubic-bezier(0.5, 0, 0.75, 0);
+  --ease-in-out-soft: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-settle: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+}
+
+/* Day：纯白画布 + 清冷碳墨与普鲁士蓝焦点体系 */
 :root {
+  --paper: #ffffff;
+  --surface: #f6f7f9;
+  --field-active-bg: #ffffff;
+  --ink: #111318;
+  --ink-2: #4b5262;
+  --mute: #8790a1;
+  --hair: #e5e8ee;
+  --hair-strong: #c8cfdc;
+  --petrol: #26568c;
+  --pine: #1f7a56;
+  --brick: #c93b3b;
+  --btn-hover: #262a34;
+
+  /* Delineate 蜡笔日月配色 */
+  --c-ochre: #e09f24;
+  --c-deep: #20377a;
+
+  --radius: 0.625rem;
+  --background: var(--paper);
+  --foreground: var(--ink);
+  --card: var(--surface);
+  --card-foreground: var(--ink);
+  --popover: var(--paper);
+  --popover-foreground: var(--ink);
+  --primary: var(--ink);
+  --primary-foreground: var(--paper);
+  --secondary: #f1f3f7;
+  --secondary-foreground: var(--ink);
+  --muted: #f1f3f7;
+  --muted-foreground: var(--mute);
+  --accent: #f1f3f7;
+  --accent-foreground: var(--ink);
+  --destructive: var(--brick);
+  --border: var(--hair);
+  --input: var(--hair);
+  --ring: var(--petrol);
   color-scheme: light;
-  font-family: system-ui, 'Segoe UI', 'Noto Sans SC', Roboto, sans-serif;
 }
 
-html,
-body,
-#root {
-  height: 100%;
+/* Night：深曜岩蓝黑夜幕 + 冷白银墨与澄明钴蓝对比体系 */
+:root[data-theme='night'],
+.dark {
+  --paper: #0f1219;
+  --surface: #161b26;
+  --field-active-bg: #1c2331;
+  --ink: #f3f5f8;
+  --ink-2: #9ea7b8;
+  --mute: #687285;
+  --hair: rgba(243, 245, 248, 0.11);
+  --hair-strong: rgba(243, 245, 248, 0.25);
+  --petrol: #6ea8fe;
+  --pine: #4cc38a;
+  --brick: #f26b6b;
+  --btn-hover: #dce1ea;
+
+  --c-ochre: #f3d27a;
+  --c-deep: #9fb5ff;
+
+  --background: var(--paper);
+  --foreground: var(--ink);
+  --card: var(--surface);
+  --card-foreground: var(--ink);
+  --popover: var(--surface);
+  --popover-foreground: var(--ink);
+  --primary: var(--ink);
+  --primary-foreground: #0f1219;
+  --secondary: #1d2433;
+  --secondary-foreground: var(--ink);
+  --muted: #1d2433;
+  --muted-foreground: var(--ink-2);
+  --accent: #1d2433;
+  --accent-foreground: var(--ink);
+  --destructive: var(--brick);
+  --border: var(--hair);
+  --input: var(--hair);
+  --ring: var(--petrol);
+  color-scheme: dark;
 }
 
-/*
- * 纵向滚动条常驻。
- *
- * 不这么做的话，页面从"内容比视口短"变成"比视口长"时滚动条会突然出现，
- * 容器宽度一次变 24px，canvas 跟着重排 —— 同一份坐标算出来的图会被 resize
- * 成两种像素尺寸，截图就不可能重合。地图页正需要"刷新前后一模一样"，
- * 所以这里从根上让滚动条恒定占位。
- */
-html {
-  overflow-y: scroll;
-  scrollbar-gutter: stable;
+/* Delineate View Transition 整页柔和交叉叠化 */
+:root[data-vt='theme']::view-transition-old(root),
+:root[data-vt='theme']::view-transition-new(root) {
+  animation-duration: 0.7s;
+  -webkit-mask: none;
+  mask: none;
+}
+:root[data-vt='theme']::view-transition-old(root) {
+  animation-name: vt-fade-out;
+}
+:root[data-vt='theme']::view-transition-new(root) {
+  animation-name: vt-fade-in;
+}
+@keyframes vt-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes vt-fade-in {
+  from {
+    opacity: 0;
+  }
 }
 
-body {
-  margin: 0;
-  background-color: #c0c0c0;
-  color: #000000;
-  -webkit-font-smoothing: antialiased;
+@layer base {
+  * {
+    border-color: var(--hair);
+    box-sizing: border-box;
+  }
+
+  html,
+  body,
+  #root {
+    min-height: 100%;
+  }
+
+  /*
+   * 纵向滚动条常驻，保证地图页刷新前后画布像素尺寸稳定一致。
+   */
+  html {
+    overflow-y: scroll;
+    scrollbar-gutter: stable;
+  }
+
+  html,
+  body {
+    background-color: var(--paper);
+    color: var(--ink);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html.is-ready,
+    html.is-ready body {
+      transition:
+        background-color 0.9s ease,
+        color 0.45s ease;
+    }
+  }
+
+  body {
+    margin: 0;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    overflow-x: clip;
+  }
+
+  ::selection {
+    background: color-mix(in srgb, var(--petrol) 22%, transparent);
+  }
+
+  input:-webkit-autofill,
+  input:-webkit-autofill:hover,
+  input:-webkit-autofill:focus {
+    -webkit-box-shadow: 0 0 0 1000px var(--paper) inset;
+    -webkit-text-fill-color: var(--ink);
+    caret-color: var(--petrol);
+    transition: background-color 9999s ease-out 0s;
+  }
 }
 
-/* ---------- 关系图谱：让 React Flow 融进黑白界面 ---------- */
+/* ─── 逐字模糊浮现、细线舒展与柔和入场动效 ─────────────────────────── */
+
+@keyframes glyphReveal {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+    filter: blur(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0px);
+  }
+}
+
+@keyframes ruleExpand {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes btnKeySpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.stage-glyph {
+  display: inline-block;
+  animation: glyphReveal 1.05s var(--ease-out-soft) calc(var(--glyph-i, 0) * 50ms) both;
+}
+
+.stage-rule {
+  transform-origin: left center;
+  animation: ruleExpand 1.05s var(--ease-out-soft) 80ms both;
+}
+
+.anim-fade-up {
+  animation: fadeUp 0.65s var(--ease-out-soft) both;
+}
+
+/* ─── 主按钮（.btn-key：纯墨底圆角按钮，支持加载缩圆动效） ─────────── */
+
+.btn-key {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  white-space: nowrap;
+  overflow: hidden;
+  cursor: pointer;
+  transition:
+    width 0.7s var(--ease-out-soft),
+    border-radius 0.7s var(--ease-out-soft),
+    background-color 0.3s ease,
+    transform 0.25s var(--ease-out-soft),
+    opacity 0.25s ease;
+}
+
+.btn-key:focus-visible {
+  outline: 2px solid var(--petrol);
+  outline-offset: 4px;
+}
+
+.btn-key:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.btn-key:hover:not(:disabled) {
+  background: var(--btn-hover);
+}
+
+.btn-key:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.btn-key[data-loading='true'] {
+  width: 48px;
+  padding: 0;
+  border-radius: 24px;
+  cursor: default;
+  opacity: 1;
+}
+
+.btn-key-label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-right: -0.14em;
+  transition:
+    opacity 0.28s ease 0.15s,
+    transform 0.45s var(--ease-out-soft) 0.1s;
+}
+
+.btn-key[data-loading='true'] .btn-key-label {
+  opacity: 0;
+  transform: scale(0.7);
+  transition:
+    opacity 0.18s ease,
+    transform 0.35s var(--ease-out-soft);
+}
+
+.btn-key-spinner {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+  border-right-color: transparent;
+  opacity: 0;
+  pointer-events: none;
+  animation: btnKeySpin 0.9s linear infinite;
+  transition: opacity 0.3s ease 0.2s;
+}
+
+.btn-key[data-loading='true'] .btn-key-spinner {
+  opacity: 1;
+}
+
+/* ─── Delineate 蜡笔日月悬浮切换器与轨道开关 ───────────────────────── */
+
+.wax path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: 1;
+}
+.draw.is-drawing .wax path {
+  animation: crayon-draw var(--t, 0.25s) linear var(--d, 0s) forwards;
+}
+.draw.is-drawn .wax path {
+  stroke-dashoffset: 0;
+  animation: none;
+}
+@keyframes crayon-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.k-ochre {
+  stroke: var(--c-ochre);
+}
+.k-deep {
+  stroke: var(--c-deep);
+}
+
+.delineate-fab {
+  position: fixed;
+  right: clamp(1rem, 2.5vw, 2rem);
+  bottom: clamp(1rem, 2.5vw, 2rem);
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  width: 3.25rem;
+  height: 3.25rem;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
+  border-radius: 50%;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--paper) 88%, transparent);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--ink) 12%, transparent),
+    0 8px 24px -14px color-mix(in srgb, var(--ink) 50%, transparent);
+  transition:
+    opacity 0.35s ease,
+    scale 0.35s var(--ease-settle),
+    box-shadow 0.35s ease;
+}
+.delineate-fab .wax.icon {
+  width: 2.1rem;
+  height: 2.1rem;
+  transition: scale 0.35s var(--ease-settle);
+}
+.delineate-fab:hover .wax.icon {
+  scale: 1.08;
+}
+.delineate-fab .icon--moon,
+:root[data-theme='night'] .delineate-fab .icon--sun {
+  display: none;
+}
+:root[data-theme='night'] .delineate-fab .icon--moon {
+  display: block;
+}
+
+.delineate-tip {
+  position: absolute;
+  bottom: calc(100% + 0.45rem);
+  left: 50%;
+  z-index: 2;
+  padding: 0.38rem 0.64rem 0.42rem;
+  border-radius: 0.45rem;
+  background: var(--ink);
+  color: var(--paper);
+  font: 500 0.78rem / 1 var(--font-sans);
+  white-space: nowrap;
+  opacity: 0;
+  translate: -50% 0.25rem;
+  pointer-events: none;
+  transition:
+    opacity 0.12s ease,
+    translate 0.12s ease;
+}
+.delineate-tip::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -4px;
+  width: 8px;
+  height: 8px;
+  background: inherit;
+  translate: -50% 0;
+  rotate: 45deg;
+  border-radius: 1px;
+}
+.delineate-fab:hover .delineate-tip,
+.delineate-fab:focus-visible .delineate-tip {
+  opacity: 1;
+  translate: -50% 0;
+  transition:
+    opacity 0.2s ease 0.35s,
+    translate 0.25s var(--ease-settle) 0.35s;
+}
+
+/* Delineate 顶栏胶囊轨道切换器 */
+.delineate-pill-toggle {
+  all: unset;
+  cursor: pointer;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+}
+.delineate-pill-toggle:focus-visible {
+  outline: 2px solid var(--petrol);
+  outline-offset: 3px;
+}
+.delineate-toggle-track {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 58px;
+  height: 30px;
+  padding: 0 7px;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 26%, transparent);
+  background: color-mix(in srgb, var(--surface) 75%, transparent);
+}
+.delineate-toggle-knob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--ink);
+  transition: translate 0.6s cubic-bezier(0.5, 0, 0.2, 1);
+}
+:root[data-theme='night'] .delineate-toggle-knob {
+  translate: 28px 0;
+}
+.delineate-toggle-track svg {
+  position: relative;
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  color: color-mix(in srgb, var(--ink) 68%, transparent);
+  transition: color 0.5s ease;
+}
+.delineate-toggle-track svg.delineate-pill-moon {
+  fill: currentColor;
+  stroke: none;
+}
+:root[data-theme='day'] .delineate-toggle-track svg.delineate-pill-sun {
+  color: var(--paper);
+}
+:root[data-theme='night'] .delineate-toggle-track svg.delineate-pill-moon {
+  color: var(--paper);
+}
+
+/* ---------- 关系图谱：让 React Flow 融进纸墨日夜双色体系 ---------- */
 
 .kc-graph-shell {
-  --xy-background-color: #c0c0c0;
-  --xy-background-color-default: #c0c0c0;
-  --xy-edge-stroke: #808080;
-  --xy-edge-stroke-default: #808080;
-  --xy-edge-stroke-selected: #000080;
-  --xy-node-background-color: #c0c0c0;
-  --xy-node-border: 1px solid #808080;
-  --xy-node-color: #000000;
-  --xy-handle-background-color: #808080;
-  --xy-selection-background-color: rgba(0, 0, 128, 0.12);
-  --xy-controls-button-background-color: #c0c0c0;
-  --xy-controls-button-background-color-hover: #ffffff;
-  --xy-controls-button-color: #000000;
-  --xy-controls-button-border-color: #808080;
-  --xy-minimap-background-color: #ffffff;
+  --xy-background-color: var(--surface);
+  --xy-background-color-default: var(--surface);
+  --xy-edge-stroke: var(--hair-strong);
+  --xy-edge-stroke-default: var(--hair-strong);
+  --xy-edge-stroke-selected: var(--petrol);
+  --xy-node-background-color: var(--paper);
+  --xy-node-border: 1px solid var(--hair);
+  --xy-node-color: var(--ink);
+  --xy-handle-background-color: var(--mute);
+  --xy-selection-background-color: color-mix(in srgb, var(--petrol) 14%, transparent);
+  --xy-controls-button-background-color: var(--paper);
+  --xy-controls-button-background-color-hover: var(--surface);
+  --xy-controls-button-color: var(--ink);
+  --xy-controls-button-border-color: var(--hair);
+  --xy-minimap-background-color: var(--paper);
 }
 
 .kc-graph-shell .react-flow__node {
-  background-color: #c0c0c0;
-  border: 1px solid #808080;
-  border-radius: 2px;
+  background-color: transparent;
+  border: none;
+  border-radius: 12px;
   padding: 0;
-  color: #000000;
-  width: 176px;
+  color: var(--ink);
+  width: 208px;
   font-size: 12px;
-  line-height: 1.35;
-  transition: opacity 140ms linear, border-color 140ms linear;
+  line-height: 1.4;
+  transition:
+    opacity 220ms var(--ease-out-soft),
+    transform 220ms var(--ease-out-soft);
 }
 
 .kc-graph-shell .react-flow__node-default,
 .kc-graph-shell .react-flow__node-story {
-  background-color: #c0c0c0;
-  border: 1px solid #808080;
+  background-color: transparent;
+  border: none;
 }
 
 .kc-graph-shell .react-flow__node.selected,
 .kc-graph-shell .react-flow__node:focus-visible {
-  border-color: #000080;
-  box-shadow: 0 0 0 1px #000080;
   outline: none;
 }
 
@@ -85,24 +604,33 @@ body {
 }
 
 .kc-graph-shell .react-flow__edge-path {
-  transition: stroke 140ms linear;
+  transition: stroke 180ms ease;
 }
 
 .kc-graph-shell .react-flow__controls {
-  box-shadow: none;
-  border: 1px solid #808080;
+  box-shadow: 0 8px 24px -16px color-mix(in srgb, var(--ink) 35%, transparent);
+  border: 1px solid var(--hair);
+  border-radius: 10px;
+  overflow: hidden;
 }
 
 .kc-graph-shell .react-flow__controls-button {
-  border-bottom: 1px solid #808080;
+  border-bottom: 1px solid var(--hair);
+  background-color: var(--paper);
+  color: var(--ink);
+}
+
+.kc-graph-shell .react-flow__controls-button:hover {
+  background-color: var(--surface);
 }
 
 .kc-graph-shell .react-flow__controls-button svg {
-  fill: #000000;
+  fill: var(--ink);
 }
 
 .kc-graph-shell .react-flow__minimap {
-  border: 1px solid #808080;
+  border: 1px solid var(--hair);
+  border-radius: 10px;
 }
 
 .kc-graph-shell .react-flow__attribution {
@@ -110,33 +638,39 @@ body {
 }
 
 .kc-graph-shell .react-flow__attribution a {
-  color: #404040;
+  color: var(--mute);
 }
 
 /* 地图画布：不要出现浏览器的文本选中和默认滚动 */
 .kc-map-canvas {
   display: block;
+  max-width: 100%;
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
 }
 
-/*
- * 节点卡片的皮肤在 src/styles/retro.css（跟全站 token 放一起），
- * 这里只留 xyflow 专属的连接点样式。
- */
 .kc-story-handle {
   width: 5px;
   height: 5px;
-  background-color: #85867d;
+  background-color: var(--mute);
   border: none;
   opacity: 0;
 }
 
-/*
- * canvas 宽度由 JS 设成具体像素；这里再压一道 100% 上限，
- * 保证它永远不会反过来把父容器撑宽（撑宽会让下一帧量到更大的宽度，来回抖）。
- */
-.kc-map-canvas {
-  max-width: 100%;
+@media (prefers-reduced-motion: reduce) {
+  .wax path,
+  .draw.is-drawing .wax path {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+  .stage-glyph,
+  .stage-rule,
+  .anim-fade-up,
+  .btn-key,
+  .btn-key-label,
+  .btn-key-spinner {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }
