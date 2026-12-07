@@ -123,7 +123,9 @@ export default function HomePage() {
             placeholder="检索标题、正文、标签"
             aria-label="检索档案"
           />
-          <RetroButton type="submit">检索</RetroButton>
+          <RetroButton type="submit" className="kc-btn-primary">
+            检索
+          </RetroButton>
         </form>
       </RetroWindow>
 

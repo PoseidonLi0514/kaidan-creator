@@ -93,12 +93,14 @@ export default function ImportPanel({ onImported, label = '导入怪谈' }: Prop
 
   if (!open) {
     return (
-      <RetroButton onClick={() => setOpen(true)}>{label}</RetroButton>
+      <RetroButton className="kc-btn-primary" onClick={() => setOpen(true)}>
+        {label}
+      </RetroButton>
     )
   }
 
   return (
-    <div className="kc-panel" style={{ marginTop: 8 }}>
+    <div className="kc-panel" style={{ marginTop: 12, width: '100%' }}>
       <div className="flex items-start justify-between gap-4">
         <div>
           <h2 className="kc-panel-h" style={{ margin: 0, borderBottom: 'none', padding: 0 }}>
@@ -110,6 +112,7 @@ export default function ImportPanel({ onImported, label = '导入怪谈' }: Prop
           </p>
         </div>
         <RetroButton
+          className="kc-btn-small"
           onClick={() => {
             reset()
             setOpen(false)
@@ -121,7 +124,19 @@ export default function ImportPanel({ onImported, label = '导入怪谈' }: Prop
 
       {!preview && (
         <>
-          <label className="kc-fold" style={{ cursor: 'pointer', justifyContent: 'center', marginTop: 6 }}>
+          <label
+            className="kc-empty-block"
+            style={{
+              cursor: 'pointer',
+              alignItems: 'center',
+              marginTop: 12,
+              padding: '18px 16px',
+              backgroundColor: 'var(--paper)',
+              textAlign: 'center',
+              fontSize: 13.5,
+              color: 'var(--petrol)',
+            }}
+          >
             <input
               ref={fileRef}
               type="file"
@@ -136,7 +151,9 @@ export default function ImportPanel({ onImported, label = '导入怪谈' }: Prop
           </label>
 
           <div className="kc-fold-body">
-            <p className="kc-stat-note">或者直接粘贴文本</p>
+            <p className="kc-stat-note" style={{ marginBottom: 8 }}>
+              或者直接粘贴文本
+            </p>
             <input
               value={pasteTitle}
               onChange={(e) => setPasteTitle(e.target.value)}
@@ -149,12 +166,13 @@ export default function ImportPanel({ onImported, label = '导入怪谈' }: Prop
               rows={6}
               placeholder="把怪谈原文贴在这里……"
               className="kc-field"
-              style={{ marginTop: 6 }}
+              style={{ marginTop: 8 }}
             />
             <RetroButton
+              className="kc-btn-primary"
               onClick={commitPaste}
               disabled={busy || !pasteText.trim()}
-              style={{ marginTop: 6 }}
+              style={{ marginTop: 10 }}
             >
               {busy ? '保存中…' : '保存粘贴内容'}
             </RetroButton>

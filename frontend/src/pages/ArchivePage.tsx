@@ -71,13 +71,13 @@ export default function ArchivePage() {
     <div className="kc-index">
       <RetroWindow title="档案馆 / ARCHIVE">
         {/* 检索与筛选 */}
-        <div className="kc-toolbar" style={{ marginBottom: 8 }}>
+        <div className="kc-toolbar" style={{ marginBottom: 16 }}>
           <RetroInput
             value={queryInput}
             onChange={(e) => handleQueryChange(e.target.value)}
             placeholder="搜索标题、正文、标签"
             aria-label="搜索档案"
-            style={{ flex: '1 1 180px' }}
+            style={{ flex: '1 1 200px' }}
           />
           {SOURCE_OPTIONS.map((opt) => {
             const active = (filter.sourceType ?? 'all') === opt
@@ -160,7 +160,7 @@ export default function ArchivePage() {
                   </span>
                   <span className="kc-dir-act">
                     <RetroButton
-                      className="kc-btn-small"
+                      className="kc-btn-small kc-btn-danger"
                       onClick={() => {
                         if (confirm(`删除《${s.title}》？原文与相关元素、关系会一并删除。`)) {
                           setPendingId(s.id)

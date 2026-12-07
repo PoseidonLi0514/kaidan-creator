@@ -318,7 +318,7 @@ export default function StoryDetailPage() {
                           编辑
                         </RetroButton>
                         <RetroButton
-                          className="kc-btn-small"
+                          className="kc-btn-small kc-btn-danger"
                           onClick={() => void removeElement(el.id)}
                         >
                           移除
@@ -359,7 +359,9 @@ export default function StoryDetailPage() {
               aria-label="元素说明"
               style={{ flex: '1 1 8rem' }}
             />
-            <RetroButton onClick={() => void submitElement()}>添加</RetroButton>
+            <RetroButton className="kc-btn-primary" onClick={() => void submitElement()}>
+              添加
+            </RetroButton>
           </div>
         </FoldSection>
 
@@ -389,14 +391,14 @@ export default function StoryDetailPage() {
                       {r.description}
                       {r.status === 'ai-suggested' && (
                         <RetroButton
-                          className="kc-btn-small"
+                          className="kc-btn-small kc-btn-active"
                           onClick={() => void updateRelation(r.id, { status: 'confirmed' })}
                         >
                           确认
                         </RetroButton>
                       )}
                       <RetroButton
-                        className="kc-btn-small"
+                        className="kc-btn-small kc-btn-danger"
                         onClick={() => void removeRelation(r.id)}
                       >
                         移除
@@ -446,7 +448,9 @@ export default function StoryDetailPage() {
                 aria-label="关系说明"
                 style={{ flex: '1 1 8rem' }}
               />
-              <RetroButton onClick={() => void submitRelation()}>建立关系</RetroButton>
+              <RetroButton className="kc-btn-primary" onClick={() => void submitRelation()}>
+                建立关系
+              </RetroButton>
             </div>
           )}
 

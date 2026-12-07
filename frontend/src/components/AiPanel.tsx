@@ -107,18 +107,18 @@ export default function AiPanel({ story }: Props) {
         解析出的元素标记为「AI」，你可以逐条删除或改写。
       </p>
 
-      <div className="kc-toolbar" style={{ marginTop: 6 }}>
-        <label className="kc-stat-note" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+      <div className="kc-toolbar" style={{ marginTop: 10 }}>
+        <label className="kc-stat-note" style={{ display: 'flex', alignItems: 'center', gap: 6, margin: 0 }}>
           <input
             type="checkbox"
             checked={includeManual}
             onChange={(e) => setIncludeManual(e.target.checked)}
             disabled={!canRun}
-            className="accent-neutral-400"
+            style={{ accentColor: 'var(--petrol)' }}
           />
           把已手动录入的元素一起交给模型参考
         </label>
-        <RetroButton onClick={() => void run()} disabled={!canRun}>
+        <RetroButton className="kc-btn-primary" onClick={() => void run()} disabled={!canRun}>
           {running ? '解析中…' : '开始解析'}
         </RetroButton>
       </div>
